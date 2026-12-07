@@ -20,7 +20,7 @@ And then do `uv tool list` to confirm you have CrewAI 1.14.4!
 
 If you want, you could use the latest version (just don't pin to 1.14.4) but then you might encounter changes - CrewAI does sometimes make breaking changes.
 
-A student (thank you June) mentioned that if you have Python 3.14 installed on your system then you might later hit an error involving 'chroma_server_nofile' when you create a Crew project. If this happens, please run this: `uv tool install crewai==1.14.4 --python 3.13 --reinstall`
+A student (thank you June C.) mentioned that if you have Python 3.14 installed on your system then you might later hit an error involving 'chroma_server_nofile' when you create a Crew project. If this happens, please run this: `uv tool install crewai==1.14.4 --python 3.13 --reinstall`
 
 If you'd like to use Coding Agents to help with CrewAI, then here are instructions:  
 
