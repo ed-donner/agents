@@ -1,0 +1,5 @@
+pydantic>=2.13.3,<3
+openai-agents>=0.15.1
+python-dotenv>=1.2.2
+gradio>=6.14.0
+pytest
