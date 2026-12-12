@@ -4,7 +4,11 @@ import json
 
 from agents import Agent, Runner
 
-from config import create_run_config, get_openai_model, validate_live_configuration
+from config import (
+    get_openai_model,
+    run_agent_bounded,
+    validate_live_configuration,
+)
 from schemas import (
     LeadAssessment,
     LeadRequest,
@@ -20,7 +24,9 @@ OUTREACH_INPUT_MARKER = (
 
 OUTREACH_INSTRUCTIONS = """
 You write concise, personalized, professional B2B outreach emails. Return an
-OutreachDraft in the requested language. Use the service offering and
+OutreachDraft in the requested language. Write both the subject and the full
+body in that language; do not mix languages except for proper names, brand
+names, URLs, and unavoidable technical terms. Use the service offering and
 assessment to make the message relevant, but verify factual claims against the
 research findings.
 
@@ -72,11 +78,11 @@ async def write_outreach(
     """Generate an email draft and enforce the requested language."""
     validate_live_configuration()
     agent = create_outreach_agent()
-    result = await Runner.run(
+    result = await run_agent_bounded(
+        Runner,
         agent,
         _serialize_outreach_input(request, findings, assessment),
         max_turns=MAX_AGENT_TURNS,
-        run_config=create_run_config(),
     )
 
     draft = OutreachDraft.model_validate(result.final_output)

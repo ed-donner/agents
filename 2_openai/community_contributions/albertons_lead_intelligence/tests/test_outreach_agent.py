@@ -87,6 +87,14 @@ def test_agent_can_be_constructed_without_api_credentials(
     assert agent.output_type is OutreachDraft
 
 
+def test_outreach_instructions_apply_language_to_subject_and_body() -> None:
+    instructions = " ".join(outreach_agent.OUTREACH_INSTRUCTIONS.split())
+    assert (
+        "Write both the subject and the full body in that language"
+        in instructions
+    )
+
+
 def test_write_outreach_serializes_inputs_and_returns_structured_draft(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

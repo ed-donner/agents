@@ -167,6 +167,25 @@ def test_render_report_preserves_approval_and_presents_report(
     assert rendered[14] == expected_status
 
 
+def test_untrusted_report_content_uses_plain_text_and_json_components() -> None:
+    untrusted_text = '<script>alert("not executed")</script>'
+    report_data = make_report().model_dump(mode="json")
+    report_data["findings"][0]["summary"] = untrusted_text
+    report_data["assessment"]["summary"] = untrusted_text
+    report_data["outreach"]["body"] = untrusted_text
+
+    rendered = app.render_report_outputs(LeadReport.model_validate(report_data))
+    dashboard = app.build_app()
+
+    assert rendered[4] == untrusted_text
+    assert rendered[8][0]["summary"] == untrusted_text
+    assert rendered[10] == untrusted_text
+    assert all(
+        component["type"] != "html"
+        for component in dashboard.config["components"]
+    )
+
+
 def test_generate_report_runs_pipeline_once_under_named_workflow_trace(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

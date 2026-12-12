@@ -1,14 +1,17 @@
 """Project-local configuration for live agent execution."""
 
+import asyncio
 import os
 from pathlib import Path
 
-from agents import RunConfig
+from agents import Agent, RunConfig, Runner
+from agents.result import RunResult
 from dotenv import load_dotenv
 
 
 PROJECT_ENV_FILE = Path(__file__).resolve().parent / ".env"
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
+MAX_AGENT_RUNTIME_SECONDS = 120
 
 
 class ConfigurationError(RuntimeError):
@@ -32,6 +35,25 @@ def get_openai_model() -> str:
 def create_run_config() -> RunConfig:
     """Disable sensitive input and output payloads in agent traces."""
     return RunConfig(trace_include_sensitive_data=False)
+
+
+async def run_agent_bounded(
+    runner: type[Runner],
+    agent: Agent[None],
+    input_text: str,
+    *,
+    max_turns: int,
+) -> RunResult:
+    """Run one agent with trace-payload suppression and a wall-clock limit."""
+    return await asyncio.wait_for(
+        runner.run(
+            agent,
+            input_text,
+            max_turns=max_turns,
+            run_config=create_run_config(),
+        ),
+        timeout=MAX_AGENT_RUNTIME_SECONDS,
+    )
 
 
 def validate_live_configuration() -> None:

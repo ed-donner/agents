@@ -5,7 +5,11 @@ import json
 from agents import Agent, Runner
 from pydantic import BaseModel, ConfigDict, Field
 
-from config import create_run_config, get_openai_model, validate_live_configuration
+from config import (
+    get_openai_model,
+    run_agent_bounded,
+    validate_live_configuration,
+)
 from schemas import (
     LeadAssessment,
     LeadRequest,
@@ -67,6 +71,15 @@ research is missing or weak, lower the evidence-quality and business-need
 scores, state what is unknown, and qualify conservatively. Do not fill evidence
 gaps with assumptions.
 
+Industry relevance alone does not establish a target company's business need.
+Score business need from direct, target-company-specific evidence, not from
+industry trends or merchant/customer demand attributed to a platform. Keep
+merchant needs separate from the platform's own needs. Consider documented
+existing solutions and company policies when relevant; do not assume either
+their presence or absence. Missing or conflicting evidence should reduce
+confidence and the affected component scores, while remaining an unknown
+rather than proof that a need or solution does not exist.
+
 Use this scoring rubric and integer component scores:
 - Service relevance: 0 to 30.
 - Evidence of business need: 0 to 30.
@@ -75,7 +88,8 @@ Use this scoring rubric and integer component scores:
 Explain the evidence and rationale for each component in the natural-language
 summary, including important uncertainty or missing coverage. The application
 will calculate the total score; do not invent or estimate a separate total.
-Do not present hypotheses as facts.
+The total is an estimated service-compatibility score, not a purchase
+probability. Do not add arbitrary caps or present hypotheses as facts.
 """.strip()
 
 
@@ -139,11 +153,11 @@ async def qualify_lead(
     """Qualify a lead using supplied research evidence and validate the score."""
     validate_live_configuration()
     agent = create_qualification_agent()
-    result = await Runner.run(
+    result = await run_agent_bounded(
+        Runner,
         agent,
         _serialize_qualification_input(request, findings),
         max_turns=MAX_AGENT_TURNS,
-        run_config=create_run_config(),
     )
 
     output = QualificationOutput.model_validate(result.final_output)

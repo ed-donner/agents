@@ -95,16 +95,23 @@ def test_agent_uses_configured_model_and_review_schema(
     assert agent.model == "test-model"
     assert agent.output_type is ReviewResult
     assert agent.tools == []
+    instructions = " ".join(reviewer_agent.REVIEWER_INSTRUCTIONS.split())
     for criterion in (
         "evidence grounding",
         "target-company accuracy",
         "service relevance",
-        "requested language",
+        "requested language of both subject and body",
         "misleading claims",
         "invented personal information",
+        "unjustified promises",
+        "geographic references",
+        "low-pressure call to action",
         "spam-like content",
     ):
-        assert criterion in reviewer_agent.REVIEWER_INSTRUCTIONS
+        assert criterion in instructions
+    assert "Do not require competitor mentions merely for balance." in (
+        instructions
+    )
 
 
 def test_agent_can_be_constructed_without_api_credentials(

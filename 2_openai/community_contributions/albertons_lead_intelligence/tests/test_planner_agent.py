@@ -108,6 +108,37 @@ def test_agent_run_config_disables_sensitive_trace_payloads() -> None:
     assert config.create_run_config().trace_include_sensitive_data is False
 
 
+def test_agent_run_has_a_wall_clock_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(config, "MAX_AGENT_RUNTIME_SECONDS", 0.01)
+
+    async def slow_run(*_args: object, **_kwargs: object) -> SimpleNamespace:
+        del _args, _kwargs
+        await asyncio.sleep(0.1)
+        return SimpleNamespace(final_output=None)
+
+    monkeypatch.setattr(planner_agent.Runner, "run", slow_run)
+
+    with pytest.raises(TimeoutError):
+        asyncio.run(
+            config.run_agent_bounded(
+                planner_agent.Runner,
+                planner_agent.create_research_planner_agent(),
+                "offline timeout test",
+                max_turns=1,
+            )
+        )
+
+
+def test_planner_instructions_separate_outreach_language_from_geography() -> None:
+    instructions = " ".join(planner_agent.PLANNER_INSTRUCTIONS.split())
+
+    assert "does not indicate the target company's country or market" in instructions
+    assert "Never infer a geographic market from the requested language alone." in instructions
+    assert "target company distinct from its customers, merchants, partners" in instructions
+
+
 def test_plan_research_serializes_request_and_returns_plan(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -125,6 +125,19 @@ def test_agent_can_be_constructed_without_api_credentials(
     assert agent.output_type is qualification_agent.QualificationOutput
 
 
+def test_qualification_instructions_calibrate_need_and_evidence() -> None:
+    instructions = " ".join(
+        qualification_agent.QUALIFICATION_INSTRUCTIONS.split()
+    )
+
+    assert "Industry relevance alone does not establish a target company's business need." in instructions
+    assert "merchant/customer demand attributed to a platform" in instructions
+    assert "documented existing solutions and company policies" in instructions
+    assert "Missing or conflicting evidence should reduce" in instructions
+    assert "not a purchase probability" in instructions
+    assert "Do not add arbitrary caps" in instructions
+
+
 def test_qualify_lead_serializes_untrusted_inputs_and_returns_public_assessment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
