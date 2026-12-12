@@ -16,8 +16,9 @@ concurrently and returns findings in the same order as the plan.
 
 The flow is `LeadRequest` → Research Planner Agent → `SearchPlan` →
 `research_executor.research_all` → concurrent `search_task` calls →
-`ResearchFinding` results. Lead assessment, outreach drafting, review, email
-sending, database integration, and a UI are not implemented.
+`ResearchFinding` results → Lead Qualification Agent → `LeadAssessment`.
+Outreach drafting, review, email sending, database integration, and a UI are
+not implemented.
 
 ## Search and error handling
 
@@ -50,6 +51,26 @@ output schema. Pydantic still validates values as `HttpUrl` at runtime,
 including model-produced source URLs; malformed or non-HTTP(S) URLs are
 rejected after generation.
 
+## Lead qualification
+
+The Lead Qualification Agent consumes the validated `LeadRequest` and the
+research findings; it does not perform additional searches. It treats request
+fields, summaries, and source snippets as untrusted evidence, distinguishes the
+target company from its customers and ecosystem, and avoids inferring business
+need or purchase intent without support. Opportunities are qualified as
+possibilities, while risks include competitive concerns and evidence gaps.
+Empty findings and findings without sources are accepted, but the agent is
+instructed to score them conservatively and state what remains unknown.
+
+The existing `LeadAssessment` schema is unchanged. The internal structured
+qualification output contains four strict integer score components: service
+relevance (0–30), evidence of business need (0–30), target company compatibility
+(0–20), and evidence quality and coverage (0–20). Python sums these validated
+components to calculate `fit_score` and appends the deterministic breakdown to
+the model's natural-language rationale. The score is a service-fit estimate,
+not purchase probability. Component selection remains a model judgment based
+on the quality and coverage of upstream research, not a guarantee of accuracy.
+
 ## Planner configuration
 
 Copy `.env.example` to `.env` in this project directory and provide an
@@ -59,8 +80,9 @@ overridden in `.env` or the process environment. The configuration loader reads
 only this project's `.env`; environment variables already set by the process
 take precedence. Check current model availability and pricing before live use.
 
-Configuration is validated when `plan_research` or `search_task` is called,
-not when modules are imported or an agent is constructed. Do not commit `.env`.
+Configuration is validated when `plan_research`, `search_task`, or
+`qualify_lead` is called, not when modules are imported or an agent is
+constructed. Do not commit `.env`.
 
 `HttpUrl` checks URL syntax and scheme requirements. It does not establish that
 a website is trustworthy, that a source can be reached, or prevent server-side
@@ -83,13 +105,14 @@ APIs.
 ## Optional live smoke test
 
 After setting the project-local `.env`, run this from the project directory to
-execute one search task. It sends a request to the configured OpenAI model and
-uses the hosted web-search tool; it is documentation only and has not been run
-as part of this change.
+plan research, search the web, and qualify a lead. It sends requests to the
+configured OpenAI model and uses the hosted web-search tool; it is documentation
+only and has not been run as part of this change.
 
 ```powershell
-python -c "import asyncio; from schemas import SearchPlan, SearchTask; from research_executor import research_all; plan = SearchPlan(tasks=[SearchTask(query='OpenAI Agents SDK web search tool', purpose='Find official documentation for the web search tool')]); print([finding.model_dump() for finding in asyncio.run(research_all(plan))])"
+python -c "import asyncio; from schemas import LeadRequest; from lead_agents.planner_agent import plan_research; from research_executor import research_all; from lead_agents.qualification_agent import qualify_lead; request = LeadRequest(company_url='https://example.com', service_offering='Inventory analytics for growing retailers'); plan = asyncio.run(plan_research(request)); findings = asyncio.run(research_all(plan)); print(asyncio.run(qualify_lead(request, findings)).model_dump_json(indent=2))"
 ```
 
 Live use incurs configured-model token charges and hosted web-search costs.
-Check current model and web-search pricing before running the smoke test.
+Qualification adds another model request. Check current model and web-search
+pricing before running the smoke test.
