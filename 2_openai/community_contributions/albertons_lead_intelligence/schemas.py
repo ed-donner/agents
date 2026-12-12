@@ -9,6 +9,7 @@ from pydantic import (
     Field,
     HttpUrl,
     StrictBool,
+    WithJsonSchema,
 )
 
 
@@ -23,7 +24,11 @@ SupportedLanguage = Annotated[
     Literal["English", "German", "Hungarian", "Serbian"],
     BeforeValidator(_strip_text),
 ]
-LeadUrl = Annotated[HttpUrl, BeforeValidator(_strip_text)]
+LeadUrl = Annotated[
+    HttpUrl,
+    BeforeValidator(_strip_text),
+    WithJsonSchema({"type": "string", "minLength": 1, "maxLength": 2083}),
+]
 NonEmptyText = Annotated[str, Field(min_length=1)]
 
 

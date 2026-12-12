@@ -1,4 +1,5 @@
 import pytest
+from agents.agent_output import AgentOutputSchema
 from pydantic import ValidationError
 
 from schemas import (
@@ -160,6 +161,46 @@ def test_invalid_urls_are_rejected(url: str) -> None:
             company_url=url,
             service_offering="Inventory analytics for retailers",
         )
+
+
+@pytest.mark.parametrize("url", ["http://example.com", "https://example.com"])
+def test_research_source_accepts_http_urls(url: str) -> None:
+    source = ResearchSource(
+        title="Example source",
+        url=url,
+        snippet="Synthetic source text.",
+    )
+
+    assert str(source.url).startswith(url)
+
+
+@pytest.mark.parametrize("url", ["not a url", "ftp://example.com", "mailto:a@example.com"])
+def test_research_source_rejects_non_http_urls(url: str) -> None:
+    with pytest.raises(ValidationError):
+        ResearchSource(
+            title="Example source",
+            url=url,
+            snippet="Synthetic source text.",
+        )
+
+
+def test_research_finding_url_schema_is_compatible_with_sdk_output() -> None:
+    pydantic_schema = ResearchFinding.model_json_schema()
+    sdk_schema = AgentOutputSchema(ResearchFinding).json_schema()
+
+    pydantic_url_schema = pydantic_schema["$defs"]["ResearchSource"][
+        "properties"
+    ]["url"]
+    sdk_url_schema = sdk_schema["$defs"]["ResearchSource"]["properties"]["url"]
+
+    for url_schema in (pydantic_url_schema, sdk_url_schema):
+        assert url_schema["type"] == "string"
+        assert "format" not in url_schema
+        assert url_schema["minLength"] == 1
+        assert url_schema["maxLength"] == 2083
+
+    assert sdk_schema["additionalProperties"] is False
+    assert sdk_schema["$defs"]["ResearchSource"]["additionalProperties"] is False
 
 
 def test_service_offering_length_boundaries() -> None:
