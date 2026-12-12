@@ -1,4 +1,0 @@
-gradio>=6.14.0
-openai>=2.34.0
-pypdf>=6.10.2
-python-dotenv>=1.2.2
