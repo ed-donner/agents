@@ -14,11 +14,12 @@ executes each `SearchTask` with the OpenAI Agents SDK web-search tool and return
 a structured `ResearchFinding`. The research executor runs up to three tasks
 concurrently and returns findings in the same order as the plan.
 
-The flow is `LeadRequest` → Research Planner Agent → `SearchPlan` →
+The central `lead_manager.generate_lead_report` orchestrates:
+`LeadRequest` → Research Planner Agent → `SearchPlan` →
 `research_executor.research_all` → concurrent `search_task` calls →
-`ResearchFinding` results → Lead Qualification Agent → `LeadAssessment`.
-The Outreach Writer produces an `OutreachDraft`, then the Review Agent returns
-a `ReviewResult`. Email sending, database integration, and a UI are not
+`ResearchFinding` results → Lead Qualification Agent → `LeadAssessment` →
+Outreach Writer → `OutreachDraft` → Review Agent → `ReviewResult` →
+`LeadReport`. Email sending, database integration, and a UI are not
 implemented.
 
 ## Search and error handling
@@ -90,6 +91,27 @@ reviews include at least one issue. A model's approval is not human approval;
 review the draft and findings before use. The agents can miss factual or
 contextual problems, and no automatic rewrite loop is performed.
 
+## Pipeline orchestration and guardrails
+
+`generate_lead_report` validates the request before calling any agent, then
+executes planning, research, qualification, writing, review, and final report
+validation in order. Research remains concurrent within the existing executor.
+Each stage stops the pipeline on failure; errors identify the failed stage but
+omit exception details and input payloads. There are no automatic retries.
+Rejected reviews remain in a valid `LeadReport`; rejection is not a pipeline
+failure.
+
+Application-level guardrails reuse the Pydantic models and check the request's
+search limit, finding count and query order, assessment score bounds, draft
+language, review consistency, and complete report structure. The installed
+Agents SDK 0.15.1 also provides input and output guardrail hooks that run inside
+`Runner` and raise tripwire exceptions. They are not attached here: validating
+the request before the first Runner call and checking relationships across
+pipeline stages are clearer application-level responsibilities, and agent
+output schemas already perform Pydantic validation. These checks do not prove
+factual accuracy or prevent every prompt injection; external research remains
+untrusted evidence and requires human judgment.
+
 ## Planner configuration
 
 Copy `.env.example` to `.env` in this project directory and provide an
@@ -101,7 +123,8 @@ take precedence. Check current model availability and pricing before live use.
 
 Configuration is validated when `plan_research`, `search_task`, `qualify_lead`,
 `write_outreach`, or `review_outreach` is called, not when modules are imported
-or an agent is constructed. Do not commit `.env`.
+or an agent is constructed. `generate_lead_report` delegates to these
+configured stages. Do not commit `.env`.
 
 `HttpUrl` checks URL syntax and scheme requirements. It does not establish that
 a website is trustworthy, that a source can be reached, or prevent server-side
@@ -124,15 +147,14 @@ APIs.
 ## Optional live smoke test
 
 After setting the project-local `.env`, run this from the project directory to
-plan research, search the web, qualify a lead, write an email draft, and review
-it. It sends requests to the configured OpenAI model and uses the hosted
-web-search tool; it is documentation only and has not been run as part of this
-change. It does not send the draft.
+execute the full pipeline. It sends requests to the configured OpenAI model and
+uses the hosted web-search tool; it is documentation only and has not been run
+as part of this change. It does not send the draft.
 
 ```powershell
-python -c "import asyncio; from schemas import LeadRequest; from lead_agents.planner_agent import plan_research; from research_executor import research_all; from lead_agents.qualification_agent import qualify_lead; from lead_agents.outreach_agent import write_outreach; from lead_agents.reviewer_agent import review_outreach; request = LeadRequest(company_url='https://example.com', service_offering='Inventory analytics for growing retailers'); plan = asyncio.run(plan_research(request)); findings = asyncio.run(research_all(plan)); assessment = asyncio.run(qualify_lead(request, findings)); draft = asyncio.run(write_outreach(request, findings, assessment)); review = asyncio.run(review_outreach(request, findings, assessment, draft)); print(draft.model_dump_json(indent=2)); print(review.model_dump_json(indent=2))"
+python -c "import asyncio; from schemas import LeadRequest; from lead_manager import generate_lead_report; request = LeadRequest(company_url='https://example.com', service_offering='Inventory analytics for growing retailers'); print(asyncio.run(generate_lead_report(request)).model_dump_json(indent=2))"
 ```
 
 Live use incurs configured-model token charges and hosted web-search costs.
-Qualification, outreach, and review each add a model request. Check current
-model and web-search pricing before running the smoke test.
+Check current model and web-search pricing before running the smoke test. A
+human must review the draft and supporting evidence before any use.
