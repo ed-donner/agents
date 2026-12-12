@@ -19,8 +19,8 @@ The central `lead_manager.generate_lead_report` orchestrates:
 `research_executor.research_all` → concurrent `search_task` calls →
 `ResearchFinding` results → Lead Qualification Agent → `LeadAssessment` →
 Outreach Writer → `OutreachDraft` → Review Agent → `ReviewResult` →
-`LeadReport`. Email sending, database integration, and a UI are not
-implemented.
+`LeadReport`. The Gradio dashboard calls this pipeline without duplicating
+orchestration. Email sending and database integration are not implemented.
 
 ## Search and error handling
 
@@ -111,6 +111,46 @@ pipeline stages are clearer application-level responsibilities, and agent
 output schemas already perform Pydantic validation. These checks do not prove
 factual accuracy or prevent every prompt injection; external research remains
 untrusted evidence and requires human judgment.
+
+## Gradio dashboard and tracing
+
+The local dashboard in `app.py` accepts a company URL, service offering,
+outreach language, and search limit, then calls the existing
+`generate_lead_report` pipeline. Its Overview, Research, Outreach, and Review
+tabs display the validated report. Research-derived values are rendered in
+plain text or the structured JSON component, not interpolated into custom HTML.
+The dashboard does not invent progress, send email, or turn a rejected review
+into an approved one. A new execution replaces prior output; input and pipeline
+errors are shown without displaying exception payloads. The Generate button is
+limited to one active submission.
+
+Start the dashboard from this project directory with Python 3.12+:
+
+```powershell
+python app.py
+```
+
+It binds to `127.0.0.1` with Gradio sharing disabled. Nothing runs until the
+Generate button is pressed. For a live smoke test, configure the project-local
+`.env` as described below, start the dashboard, and submit a test request.
+This sends requests to the configured OpenAI model and uses hosted web search;
+it can incur model-token and web-search costs. No live request is needed for
+the offline tests.
+
+The complete pipeline runs inside one named OpenAI Agents SDK trace:
+**Lead Intelligence Report**. The agents' Runner spans attach to this active
+workflow trace; the app does not create per-stage workflow traces or attach
+custom metadata. Each agent run uses the SDK's
+`RunConfig(trace_include_sensitive_data=False)` setting to omit sensitive
+input/output payloads from trace spans. To inspect runs, sign in to the OpenAI
+dashboard and open its **Traces** view; allow time for trace export after a run.
+
+Trace suppression is not a privacy guarantee: operational metadata, timing,
+trace identifiers, and other SDK/provider fields may still be recorded. The
+company request and research content are still sent to the configured model
+and hosted search service to perform the requested work. Do not submit
+information you are not authorized to share, and review the current provider
+data and retention policies before live use.
 
 ## Planner configuration
 

@@ -2,7 +2,7 @@
 
 from agents import Agent, Runner
 
-from config import get_openai_model, validate_live_configuration
+from config import create_run_config, get_openai_model, validate_live_configuration
 from schemas import LeadRequest, SearchPlan
 
 
@@ -49,6 +49,7 @@ async def plan_research(request: LeadRequest) -> SearchPlan:
         agent,
         _serialize_request(request),
         max_turns=MAX_AGENT_TURNS,
+        run_config=create_run_config(),
     )
 
     plan = SearchPlan.model_validate(result.final_output)

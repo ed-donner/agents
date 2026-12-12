@@ -2,7 +2,7 @@
 
 from agents import Agent, ModelSettings, Runner, WebSearchTool
 
-from config import get_openai_model, validate_live_configuration
+from config import create_run_config, get_openai_model, validate_live_configuration
 from schemas import ResearchFinding, SearchTask
 
 
@@ -55,6 +55,7 @@ async def search_task(task: SearchTask) -> ResearchFinding:
         agent,
         _serialize_task(task),
         max_turns=MAX_AGENT_TURNS,
+        run_config=create_run_config(),
     )
 
     finding = ResearchFinding.model_validate(result.final_output)

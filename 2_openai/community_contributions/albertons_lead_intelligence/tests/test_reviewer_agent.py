@@ -65,14 +65,19 @@ def mock_runner(
         input: str,
         *,
         max_turns: int,
+        run_config: object,
     ) -> SimpleNamespace:
         assert isinstance(agent, Agent)
         assert agent.output_type is ReviewResult
         assert max_turns == reviewer_agent.MAX_AGENT_TURNS
+        assert getattr(run_config, "trace_include_sensitive_data") is False
         if captured is not None:
             captured["agent"] = agent
             captured["input"] = input
             captured["max_turns"] = max_turns
+            captured["trace_include_sensitive_data"] = getattr(
+                run_config, "trace_include_sensitive_data"
+            )
         return SimpleNamespace(final_output=final_output)
 
     monkeypatch.setattr(reviewer_agent.Runner, "run", fake_run)
@@ -231,11 +236,13 @@ def test_review_outreach_propagates_runner_errors(
         input: str,
         *,
         max_turns: int,
+        run_config: object,
     ) -> SimpleNamespace:
         assert isinstance(agent, Agent)
         assert agent.output_type is ReviewResult
         assert input.startswith(reviewer_agent.REVIEW_INPUT_MARKER)
         assert max_turns == reviewer_agent.MAX_AGENT_TURNS
+        assert getattr(run_config, "trace_include_sensitive_data") is False
         raise RuntimeError("simulated runner failure")
 
     monkeypatch.setattr(reviewer_agent.Runner, "run", fake_run)

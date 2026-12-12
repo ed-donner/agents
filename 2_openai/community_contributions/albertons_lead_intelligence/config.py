@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 
+from agents import RunConfig
 from dotenv import load_dotenv
 
 
@@ -26,6 +27,11 @@ def get_openai_model() -> str:
     if not model:
         raise ConfigurationError("OPENAI_MODEL must not be empty.")
     return model
+
+
+def create_run_config() -> RunConfig:
+    """Disable sensitive input and output payloads in agent traces."""
+    return RunConfig(trace_include_sensitive_data=False)
 
 
 def validate_live_configuration() -> None:

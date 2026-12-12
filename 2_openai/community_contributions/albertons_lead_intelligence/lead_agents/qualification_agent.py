@@ -5,7 +5,7 @@ import json
 from agents import Agent, Runner
 from pydantic import BaseModel, ConfigDict, Field
 
-from config import get_openai_model, validate_live_configuration
+from config import create_run_config, get_openai_model, validate_live_configuration
 from schemas import (
     LeadAssessment,
     LeadRequest,
@@ -143,6 +143,7 @@ async def qualify_lead(
         agent,
         _serialize_qualification_input(request, findings),
         max_turns=MAX_AGENT_TURNS,
+        run_config=create_run_config(),
     )
 
     output = QualificationOutput.model_validate(result.final_output)

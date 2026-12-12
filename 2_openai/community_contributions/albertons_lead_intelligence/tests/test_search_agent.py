@@ -82,10 +82,14 @@ def test_search_task_serializes_input_and_returns_structured_finding(
         input: str,
         *,
         max_turns: int,
+        run_config: object,
     ) -> SimpleNamespace:
         captured["agent"] = agent
         captured["input"] = input
         captured["max_turns"] = max_turns
+        captured["trace_include_sensitive_data"] = getattr(
+            run_config, "trace_include_sensitive_data"
+        )
         return SimpleNamespace(final_output=expected_finding)
 
     monkeypatch.setattr(
@@ -98,6 +102,7 @@ def test_search_task_serializes_input_and_returns_structured_finding(
     assert config_validated is True
     assert result == expected_finding
     assert captured["max_turns"] == search_agent.MAX_AGENT_TURNS
+    assert captured["trace_include_sensitive_data"] is False
     serialized_input = str(captured["input"])
     assert serialized_input.startswith(search_agent.SEARCH_TASK_JSON_MARKER)
     task_json = serialized_input.removeprefix(
@@ -116,10 +121,12 @@ def test_search_task_rejects_invalid_structured_output(
         input: str,
         *,
         max_turns: int,
+        run_config: object,
     ) -> SimpleNamespace:
         assert isinstance(agent, Agent)
         assert input.startswith(search_agent.SEARCH_TASK_JSON_MARKER)
         assert max_turns == search_agent.MAX_AGENT_TURNS
+        assert getattr(run_config, "trace_include_sensitive_data") is False
         return SimpleNamespace(
             final_output={"query": "query", "summary": "missing sources"}
         )
@@ -141,10 +148,12 @@ def test_search_task_rejects_query_mismatch(
         input: str,
         *,
         max_turns: int,
+        run_config: object,
     ) -> SimpleNamespace:
         assert isinstance(agent, Agent)
         assert input.startswith(search_agent.SEARCH_TASK_JSON_MARKER)
         assert max_turns == search_agent.MAX_AGENT_TURNS
+        assert getattr(run_config, "trace_include_sensitive_data") is False
         return SimpleNamespace(final_output=make_finding(query="different query"))
 
     monkeypatch.setattr(search_agent.Runner, "run", fake_run)
@@ -165,10 +174,12 @@ def test_search_task_allows_empty_sources(
         input: str,
         *,
         max_turns: int,
+        run_config: object,
     ) -> SimpleNamespace:
         assert isinstance(agent, Agent)
         assert input.startswith(search_agent.SEARCH_TASK_JSON_MARKER)
         assert max_turns == search_agent.MAX_AGENT_TURNS
+        assert getattr(run_config, "trace_include_sensitive_data") is False
         return SimpleNamespace(final_output=finding)
 
     monkeypatch.setattr(search_agent.Runner, "run", fake_run)
@@ -188,10 +199,12 @@ def test_search_task_propagates_runner_errors(
         input: str,
         *,
         max_turns: int,
+        run_config: object,
     ) -> SimpleNamespace:
         assert isinstance(agent, Agent)
         assert input.startswith(search_agent.SEARCH_TASK_JSON_MARKER)
         assert max_turns == search_agent.MAX_AGENT_TURNS
+        assert getattr(run_config, "trace_include_sensitive_data") is False
         raise RuntimeError("simulated runner failure")
 
     monkeypatch.setattr(search_agent.Runner, "run", fake_run)

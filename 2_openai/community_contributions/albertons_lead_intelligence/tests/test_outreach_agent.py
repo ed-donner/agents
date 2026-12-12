@@ -106,10 +106,14 @@ def test_write_outreach_serializes_inputs_and_returns_structured_draft(
         input: str,
         *,
         max_turns: int,
+        run_config: object,
     ) -> SimpleNamespace:
         captured["agent"] = agent
         captured["input"] = input
         captured["max_turns"] = max_turns
+        captured["trace_include_sensitive_data"] = getattr(
+            run_config, "trace_include_sensitive_data"
+        )
         return SimpleNamespace(final_output=expected_draft)
 
     monkeypatch.setattr(
@@ -126,6 +130,7 @@ def test_write_outreach_serializes_inputs_and_returns_structured_draft(
     assert config_validated is True
     assert draft == expected_draft
     assert captured["max_turns"] == outreach_agent.MAX_AGENT_TURNS
+    assert captured["trace_include_sensitive_data"] is False
     assert isinstance(captured["agent"], Agent)
     assert captured["agent"].output_type is OutreachDraft
     serialized_input = str(captured["input"])
@@ -152,10 +157,12 @@ def test_write_outreach_rejects_language_mismatch(
         input: str,
         *,
         max_turns: int,
+        run_config: object,
     ) -> SimpleNamespace:
         assert isinstance(agent, Agent)
         assert input.startswith(outreach_agent.OUTREACH_INPUT_MARKER)
         assert max_turns == outreach_agent.MAX_AGENT_TURNS
+        assert getattr(run_config, "trace_include_sensitive_data") is False
         return SimpleNamespace(final_output=make_draft(language="German"))
 
     monkeypatch.setattr(outreach_agent.Runner, "run", fake_run)
@@ -180,10 +187,12 @@ def test_write_outreach_rejects_invalid_structured_output(
         input: str,
         *,
         max_turns: int,
+        run_config: object,
     ) -> SimpleNamespace:
         assert isinstance(agent, Agent)
         assert input.startswith(outreach_agent.OUTREACH_INPUT_MARKER)
         assert max_turns == outreach_agent.MAX_AGENT_TURNS
+        assert getattr(run_config, "trace_include_sensitive_data") is False
         return SimpleNamespace(
             final_output={"subject": "Missing body and language"}
         )
@@ -210,10 +219,12 @@ def test_write_outreach_propagates_runner_errors(
         input: str,
         *,
         max_turns: int,
+        run_config: object,
     ) -> SimpleNamespace:
         assert isinstance(agent, Agent)
         assert input.startswith(outreach_agent.OUTREACH_INPUT_MARKER)
         assert max_turns == outreach_agent.MAX_AGENT_TURNS
+        assert getattr(run_config, "trace_include_sensitive_data") is False
         raise RuntimeError("simulated runner failure")
 
     monkeypatch.setattr(outreach_agent.Runner, "run", fake_run)

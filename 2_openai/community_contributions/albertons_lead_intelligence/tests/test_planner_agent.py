@@ -104,6 +104,10 @@ def test_default_model_is_configurable_and_non_empty(
         config.get_openai_model()
 
 
+def test_agent_run_config_disables_sensitive_trace_payloads() -> None:
+    assert config.create_run_config().trace_include_sensitive_data is False
+
+
 def test_plan_research_serializes_request_and_returns_plan(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -118,10 +122,14 @@ def test_plan_research_serializes_request_and_returns_plan(
         input: str,
         *,
         max_turns: int,
+        run_config: object,
     ) -> SimpleNamespace:
         captured["agent"] = agent
         captured["input"] = input
         captured["max_turns"] = max_turns
+        captured["trace_include_sensitive_data"] = getattr(
+            run_config, "trace_include_sensitive_data"
+        )
         return SimpleNamespace(final_output=expected_plan)
 
     monkeypatch.setattr(planner_agent.Runner, "run", fake_run)
@@ -130,6 +138,7 @@ def test_plan_research_serializes_request_and_returns_plan(
 
     assert result == expected_plan
     assert captured["max_turns"] == planner_agent.MAX_AGENT_TURNS
+    assert captured["trace_include_sensitive_data"] is False
     serialized_input = str(captured["input"])
     assert serialized_input.startswith(planner_agent.REQUEST_JSON_MARKER)
     request_json = serialized_input.removeprefix(
@@ -149,10 +158,12 @@ def test_plan_research_rejects_task_count_above_request_limit(
         input: str,
         *,
         max_turns: int,
+        run_config: object,
     ) -> SimpleNamespace:
         assert agent is not None
         assert input.startswith(planner_agent.REQUEST_JSON_MARKER)
         assert max_turns == planner_agent.MAX_AGENT_TURNS
+        assert getattr(run_config, "trace_include_sensitive_data") is False
         return SimpleNamespace(final_output=make_plan(count=2))
 
     monkeypatch.setattr(planner_agent.Runner, "run", fake_run)
@@ -172,10 +183,12 @@ def test_plan_research_rejects_invalid_structured_output(
         input: str,
         *,
         max_turns: int,
+        run_config: object,
     ) -> SimpleNamespace:
         assert agent is not None
         assert input.startswith(planner_agent.REQUEST_JSON_MARKER)
         assert max_turns == planner_agent.MAX_AGENT_TURNS
+        assert getattr(run_config, "trace_include_sensitive_data") is False
         return SimpleNamespace(final_output="not a search plan")
 
     monkeypatch.setattr(planner_agent.Runner, "run", fake_run)
@@ -195,10 +208,12 @@ def test_plan_research_propagates_runner_errors(
         input: str,
         *,
         max_turns: int,
+        run_config: object,
     ) -> SimpleNamespace:
         assert agent is not None
         assert input.startswith(planner_agent.REQUEST_JSON_MARKER)
         assert max_turns == planner_agent.MAX_AGENT_TURNS
+        assert getattr(run_config, "trace_include_sensitive_data") is False
         raise RuntimeError("simulated runner failure")
 
     monkeypatch.setattr(planner_agent.Runner, "run", fake_run)

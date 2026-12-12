@@ -4,7 +4,7 @@ import json
 
 from agents import Agent, Runner
 
-from config import get_openai_model, validate_live_configuration
+from config import create_run_config, get_openai_model, validate_live_configuration
 from schemas import (
     LeadAssessment,
     LeadRequest,
@@ -76,6 +76,7 @@ async def write_outreach(
         agent,
         _serialize_outreach_input(request, findings, assessment),
         max_turns=MAX_AGENT_TURNS,
+        run_config=create_run_config(),
     )
 
     draft = OutreachDraft.model_validate(result.final_output)
