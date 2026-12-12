@@ -17,8 +17,9 @@ concurrently and returns findings in the same order as the plan.
 The flow is `LeadRequest` → Research Planner Agent → `SearchPlan` →
 `research_executor.research_all` → concurrent `search_task` calls →
 `ResearchFinding` results → Lead Qualification Agent → `LeadAssessment`.
-Outreach drafting, review, email sending, database integration, and a UI are
-not implemented.
+The Outreach Writer produces an `OutreachDraft`, then the Review Agent returns
+a `ReviewResult`. Email sending, database integration, and a UI are not
+implemented.
 
 ## Search and error handling
 
@@ -71,6 +72,24 @@ the model's natural-language rationale. The score is a service-fit estimate,
 not purchase probability. Component selection remains a model judgment based
 on the quality and coverage of upstream research, not a guarantee of accuracy.
 
+## Outreach and review
+
+The Outreach Writer uses the request, findings, and assessment to produce a
+concise, professional B2B email in the requested language. It is instructed to
+ground factual claims in the findings, describe opportunities as hypotheses
+when appropriate, avoid invented contact details, credentials, testimonials,
+results, needs, and purchase intentions, and use a low-pressure call to action.
+The function validates that the draft's language matches the request. It does
+not send email or perform additional searches.
+
+The Review Agent checks evidence grounding, target-company accuracy, service
+relevance, professional tone, requested language, unsupported or misleading
+claims, invented personal information, and manipulative or spam-like content.
+The application enforces that approved reviews have no issues and rejected
+reviews include at least one issue. A model's approval is not human approval;
+review the draft and findings before use. The agents can miss factual or
+contextual problems, and no automatic rewrite loop is performed.
+
 ## Planner configuration
 
 Copy `.env.example` to `.env` in this project directory and provide an
@@ -80,9 +99,9 @@ overridden in `.env` or the process environment. The configuration loader reads
 only this project's `.env`; environment variables already set by the process
 take precedence. Check current model availability and pricing before live use.
 
-Configuration is validated when `plan_research`, `search_task`, or
-`qualify_lead` is called, not when modules are imported or an agent is
-constructed. Do not commit `.env`.
+Configuration is validated when `plan_research`, `search_task`, `qualify_lead`,
+`write_outreach`, or `review_outreach` is called, not when modules are imported
+or an agent is constructed. Do not commit `.env`.
 
 `HttpUrl` checks URL syntax and scheme requirements. It does not establish that
 a website is trustworthy, that a source can be reached, or prevent server-side
@@ -105,14 +124,15 @@ APIs.
 ## Optional live smoke test
 
 After setting the project-local `.env`, run this from the project directory to
-plan research, search the web, and qualify a lead. It sends requests to the
-configured OpenAI model and uses the hosted web-search tool; it is documentation
-only and has not been run as part of this change.
+plan research, search the web, qualify a lead, write an email draft, and review
+it. It sends requests to the configured OpenAI model and uses the hosted
+web-search tool; it is documentation only and has not been run as part of this
+change. It does not send the draft.
 
 ```powershell
-python -c "import asyncio; from schemas import LeadRequest; from lead_agents.planner_agent import plan_research; from research_executor import research_all; from lead_agents.qualification_agent import qualify_lead; request = LeadRequest(company_url='https://example.com', service_offering='Inventory analytics for growing retailers'); plan = asyncio.run(plan_research(request)); findings = asyncio.run(research_all(plan)); print(asyncio.run(qualify_lead(request, findings)).model_dump_json(indent=2))"
+python -c "import asyncio; from schemas import LeadRequest; from lead_agents.planner_agent import plan_research; from research_executor import research_all; from lead_agents.qualification_agent import qualify_lead; from lead_agents.outreach_agent import write_outreach; from lead_agents.reviewer_agent import review_outreach; request = LeadRequest(company_url='https://example.com', service_offering='Inventory analytics for growing retailers'); plan = asyncio.run(plan_research(request)); findings = asyncio.run(research_all(plan)); assessment = asyncio.run(qualify_lead(request, findings)); draft = asyncio.run(write_outreach(request, findings, assessment)); review = asyncio.run(review_outreach(request, findings, assessment, draft)); print(draft.model_dump_json(indent=2)); print(review.model_dump_json(indent=2))"
 ```
 
 Live use incurs configured-model token charges and hosted web-search costs.
-Qualification adds another model request. Check current model and web-search
-pricing before running the smoke test.
+Qualification, outreach, and review each add a model request. Check current
+model and web-search pricing before running the smoke test.
