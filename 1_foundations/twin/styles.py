@@ -4,51 +4,112 @@ GOLD = "#ecad0a"
 BLUE = "#209dd7"
 PURPLE = "#753991"
 
+import base64
+from pathlib import Path
+
+OWNER_NAME = "Chana Blinder"
+OWNER_FIRST = "Chana"
+LINKEDIN_URL = "https://www.linkedin.com/in/hana-blinder/"
+
 EXAMPLES = [
-    "Tell me about your background and experience.",
-    "What kinds of projects are you working on now?",
-    "What are your strongest technical skills?",
-    "How can I get in touch with you?",
+    "Tell me about your background",
+    "What are you working on now?",
+    "What are your strongest skills?",
+    "How can I get in touch?",
 ]
+
+_HERE = Path(__file__).parent
+_MIME = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+
+
+def _portrait_data_uri():
+    """Embed portrait.(jpg|jpeg|png|webp) from this folder, if present."""
+    for ext, mime in _MIME.items():
+        f = _HERE / f"portrait{ext}"
+        if f.exists():
+            return f"data:{mime};base64," + base64.b64encode(f.read_bytes()).decode()
+    return None
+
+
+_PORTRAIT = _portrait_data_uri()
+_INITIALS = "".join(part[0] for part in OWNER_NAME.split()[:2]).upper()
+_FACE = (
+    f'<img src="{_PORTRAIT}" alt="{OWNER_NAME}">'
+    if _PORTRAIT
+    else f'<span class="twin-initials">{_INITIALS}</span>'
+)
+_LINKEDIN_ICON = '<span class="twin-in">in</span>'
+
+# Fixed top bar (passed to ChatInterface as `description`).
+HEADER_HTML = (
+    '<div class="twin-topbar">'
+    '<div class="twin-brand">'
+    f'<div class="twin-brand-icon">{_FACE}</div>'
+    '<div><div class="twin-brand-title">Digital Twin</div>'
+    f'<div class="twin-brand-sub">{OWNER_NAME} · AI digital twin</div></div>'
+    '</div>'
+    f'<a class="twin-link" href="{LINKEDIN_URL}" target="_blank" rel="noopener" aria-label="LinkedIn">'
+    f'{_LINKEDIN_ICON}<span class="twin-link-text">LinkedIn</span></a>'
+    '</div>'
+)
+
+# Hero shown in the empty chat (passed to gr.Chatbot as `placeholder`).
+HERO_HTML = (
+    '<div class="twin-hero">'
+    f'<div class="twin-portrait">{_FACE}</div>'
+    f'<h2 class="twin-hero-title">I\'m {OWNER_NAME}\'s <em>digital twin</em>.<br>'
+    'Ask me anything about her work in quality engineering.</h2>'
+    f'<p class="twin-hero-sub">I know {OWNER_FIRST}\'s background, experience and skills. '
+    'I can also put you in touch with her directly.</p>'
+    '</div>'
+)
 
 CSS = """
 :root {
   --twin-gold: #ecad0a;
   --twin-blue: #209dd7;
   --twin-purple: #753991;
-  --twin-bg: #0b0b0f;
-  --twin-surface: #15151b;
-  --twin-surface-2: #1d1d25;
-  --twin-border: #26262f;
-  --twin-border-strong: #3a3a46;
-  --twin-text: #ececf1;
-  --twin-muted: #8b8b97;
+  --twin-bg: #04112a;
+  --twin-topbar: rgba(7, 26, 56, .92);
+  --twin-surface: #0a1d3b;
+  --twin-surface-2: #0f2647;
+  --twin-border: #1b3558;
+  --twin-border-strong: #2c4c78;
+  --twin-text: #e9eef7;
+  --twin-muted: #8da2c0;
+  --twin-accent: #3aa8e8;
+  --twin-dot: rgba(140, 170, 220, .10);
   --twin-radius: 14px;
   --twin-radius-sm: 10px;
   --twin-shadow: 0 1px 2px rgba(0,0,0,.25), 0 8px 24px -12px rgba(0,0,0,.45);
-  --twin-glow: radial-gradient(900px 420px at 15% -10%, rgba(117,57,145,.22), transparent 60%),
-               radial-gradient(700px 380px at 100% 0%, rgba(32,157,215,.12), transparent 60%);
+  --twin-glow: radial-gradient(800px 420px at 50% 18%, rgba(58,168,232,.10), transparent 65%);
 }
 
 /* Light mode: Gradio adds `.dark` to <body> when dark; absence = light.
    Only the neutral palette flips — gold/blue/purple accents stay identical. */
 body:not(.dark) {
-  --twin-bg: #f6f6f9;
+  --twin-bg: #f4f7fc;
+  --twin-topbar: rgba(255, 255, 255, .92);
   --twin-surface: #ffffff;
-  --twin-surface-2: #f0f0f4;
-  --twin-border: #e3e3ea;
-  --twin-border-strong: #c4c4cf;
-  --twin-text: #17171d;
-  --twin-muted: #6b6b76;
+  --twin-surface-2: #eef3fa;
+  --twin-border: #d9e2ef;
+  --twin-border-strong: #b7c5d9;
+  --twin-text: #0d1b33;
+  --twin-muted: #5b6b85;
+  --twin-accent: #1d8fd1;
+  --twin-dot: rgba(30, 60, 110, .10);
   --twin-shadow: 0 1px 2px rgba(20,20,40,.05), 0 10px 30px -14px rgba(20,20,40,.18);
-  --twin-glow: radial-gradient(900px 420px at 15% -10%, rgba(117,57,145,.10), transparent 60%),
-               radial-gradient(700px 380px at 100% 0%, rgba(32,157,215,.08), transparent 60%);
+  --twin-glow: radial-gradient(800px 420px at 50% 18%, rgba(29,143,209,.08), transparent 65%);
 }
 
 footer, .built-with, .show-api, .api-docs { display: none !important; }
 
 html, body, gradio-app { background: var(--twin-bg) !important; }
-body { background-image: var(--twin-glow) !important; background-attachment: fixed !important; }
+body {
+  background-image: var(--twin-glow), radial-gradient(var(--twin-dot) 1.2px, transparent 1.3px) !important;
+  background-size: auto, 26px 26px !important;
+  background-attachment: fixed !important;
+}
 gradio-app { background: transparent !important; }
 
 /* ---------- Stable layout ---------- */
@@ -60,7 +121,7 @@ gradio-app { background: transparent !important; }
   max-width: 860px !important;
   min-width: 0 !important;
   margin: 0 auto !important;
-  padding: clamp(22px, 5vw, 40px) clamp(14px, 4vw, 24px) clamp(28px, 5vw, 40px) !important;
+  padding: 88px clamp(14px, 4vw, 24px) clamp(20px, 4vw, 32px) !important;
 }
 .gradio-container .main, .gradio-container .contain, .gradio-container .wrap {
   width: 100% !important;
@@ -69,48 +130,84 @@ gradio-app { background: transparent !important; }
 }
 .gradio-container * { min-width: 0; }
 
-/* ---------- Title ---------- */
-.gradio-container h1 {
-  display: flex !important;
-  align-items: center !important;
-  gap: 12px !important;
+/* ---------- Top bar (HEADER_HTML, rendered as the ChatInterface description) ---------- */
+.twin-topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 900;
+  height: 64px;
+  display: flex; align-items: center;
+  padding: 0 clamp(14px, 3vw, 28px);
+  background: var(--twin-topbar);
+  border-bottom: 1px solid var(--twin-border);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.twin-brand { display: flex; align-items: center; gap: 12px; }
+.gradio-container .twin-brand-icon {
+  width: 36px; height: 36px; border-radius: 10px; overflow: hidden; flex: 0 0 auto;
+  border: 1px solid var(--twin-border-strong);
+  background: var(--twin-surface-2);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--twin-accent); font: 600 13px 'Inter', sans-serif; letter-spacing: .02em;
+}
+.gradio-container .twin-brand-icon img { width: 100%; height: 100%; object-fit: cover; margin: 0 !important; }
+.gradio-container .twin-brand-title {
+  font-family: 'Newsreader', Georgia, serif !important;
+  font-size: 22px !important; line-height: 1.1 !important; font-weight: 500 !important;
+  color: var(--twin-text) !important; margin: 0 !important;
+}
+.gradio-container .twin-brand-sub {
+  font-family: 'JetBrains Mono', 'SF Mono', Menlo, monospace !important;
+  font-size: 10.5px !important; letter-spacing: .14em !important; text-transform: uppercase;
+  color: var(--twin-muted) !important; margin: 3px 0 0 !important; line-height: 1.2 !important;
+}
+
+.gradio-container .twin-topbar .twin-link {
+  margin-left: auto; margin-right: 56px;
+  display: inline-flex; align-items: center; gap: 7px;
+  font: 500 13px 'Inter', sans-serif !important;
+  color: var(--twin-muted) !important; text-decoration: none !important;
+  border: 1px solid var(--twin-border); border-radius: 10px; padding: 7px 12px;
+}
+.gradio-container .twin-topbar .twin-link:hover { color: var(--twin-text) !important; border-color: var(--twin-accent); }
+.gradio-container .twin-topbar .twin-in {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; border-radius: 3px;
+  background: #0a66c2; color: #fff !important;
+  font: 700 10.5px/1 'Inter', sans-serif; letter-spacing: -.02em;
+}
+
+/* ---------- Hero (HERO_HTML, shown inside the empty chat as its placeholder) ---------- */
+.gradio-container .twin-hero {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: clamp(8px, 3vh, 28px) 8px 6px;
+  max-width: 600px; margin: 0 auto;
+}
+.gradio-container .twin-portrait {
+  width: 76px; height: 76px; border-radius: 50%; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid rgba(58,168,232,.55);
+  box-shadow: 0 0 0 5px rgba(58,168,232,.10), 0 0 34px rgba(58,168,232,.35);
+  background: linear-gradient(135deg, #123a6b, #0a1d3b);
+  margin: 0 0 20px !important;
+}
+.gradio-container .twin-portrait img { width: 100%; height: 100%; object-fit: cover; margin: 0 !important; display: block; }
+.gradio-container .twin-portrait .twin-initials {
+  font: 600 24px 'Newsreader', Georgia, serif; color: #e9eef7 !important; letter-spacing: .02em;
+}
+.gradio-container .twin-hero .twin-hero-title {
+  font-family: 'Newsreader', Georgia, serif !important;
+  font-weight: 400 !important;
+  font-size: clamp(30px, 5.2vw, 44px) !important;
+  line-height: 1.12 !important;
+  letter-spacing: -0.015em !important;
   color: var(--twin-text) !important;
-  font-size: clamp(22px, 4vw, 28px) !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.025em !important;
-  margin: 0 0 6px !important;
-  padding: 0 !important;
-  text-align: left !important;
-  border: 0 !important;
+  margin: 0 0 16px !important; padding: 0 !important; border: 0 !important;
 }
-/* Gradient "avatar" mark before the title */
-.gradio-container h1::before {
-  content: "";
-  flex: 0 0 auto;
-  width: clamp(28px, 5vw, 34px);
-  height: clamp(28px, 5vw, 34px);
-  border-radius: 10px;
-  background: linear-gradient(135deg, var(--twin-gold) 0%, var(--twin-purple) 55%, var(--twin-blue) 100%);
-  box-shadow: 0 6px 18px -6px rgba(117,57,145,.65);
+.gradio-container .twin-hero .twin-hero-title em {
+  font-style: italic; color: var(--twin-accent) !important;
 }
-/* "AI" pill after the title */
-.gradio-container h1::after {
-  content: "AI";
-  font-family: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  color: var(--twin-gold);
-  border: 1px solid rgba(236,173,10,.45);
-  background: rgba(236,173,10,.08);
-  padding: 3px 8px;
-  border-radius: 999px;
-}
-/* Description line under the title (its own markdown block) */
-.gradio-container .block.hide-container:not(.chatbot) .prose > .md > p:only-child {
-  color: var(--twin-muted) !important;
-  font-size: 15px !important;
-  margin: 0 0 18px 46px !important;
+.gradio-container .twin-hero .twin-hero-sub {
+  font-size: 15.5px !important; line-height: 1.6 !important;
+  color: var(--twin-muted) !important; margin: 0 !important; max-width: 460px;
 }
 
 /* ---------- Rounded corners on structural pieces ---------- */
@@ -131,8 +228,8 @@ button, input, textarea { border-radius: var(--twin-radius-sm) !important; }
 
 /* ---------- Chatbot frame ---------- */
 .chatbot:not(.md), .chatbot.block {
-  background: var(--twin-surface) !important;
-  border: 1px solid var(--twin-border) !important;
+  background: transparent !important;
+  border: 0 !important;
   min-height: min(460px, 60vh) !important;
   height: min(64vh, 680px) !important;
   box-shadow: var(--twin-shadow) !important;
@@ -141,12 +238,13 @@ button, input, textarea { border-radius: var(--twin-radius-sm) !important; }
 /* Gradio 6 renders the chat area as a plain `.block` (no `.chatbot` class),
    so target it structurally: the block that directly holds the bubble wrapper. */
 .gradio-container .block:has(> .wrapper > .bubble-wrap) {
-  background: var(--twin-surface) !important;
-  border: 1px solid var(--twin-border) !important;
-  border-radius: var(--twin-radius) !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
   min-height: min(460px, 60vh) !important;
-  height: min(64vh, 680px) !important;
-  box-shadow: var(--twin-shadow) !important;
+  height: calc(100vh - 230px) !important;
+  max-height: 760px !important;
+  box-shadow: none !important;
   overflow: hidden !important;
 }
 .gradio-container .block:has(> .wrapper > .bubble-wrap) > .wrapper { height: 100% !important; }
@@ -330,9 +428,9 @@ form[class*="input"] { align-items: stretch !important; }
 
 .input-container {
   background: var(--twin-surface) !important;
-  border: 1px solid var(--twin-border) !important;
-  border-radius: var(--twin-radius) !important;
-  padding: 6px !important;
+  border: 2px solid rgba(236,173,10,.55) !important;
+  border-radius: 16px !important;
+  padding: 8px !important;
   box-shadow: var(--twin-shadow) !important;
   align-items: center !important;
   gap: 6px !important;
@@ -340,7 +438,7 @@ form[class*="input"] { align-items: stretch !important; }
 }
 .input-container:focus-within {
   border-color: var(--twin-gold) !important;
-  box-shadow: 0 0 0 3px rgba(236,173,10,.18), var(--twin-shadow) !important;
+  box-shadow: 0 0 0 4px rgba(236,173,10,.14), var(--twin-shadow) !important;
 }
 textarea, input[type="text"] {
   background: var(--twin-surface) !important;
@@ -352,6 +450,7 @@ textarea, input[type="text"] {
   line-height: 1.4 !important;
   min-height: 48px !important;
 }
+.input-container textarea { font-size: 16px !important; }
 .input-container textarea {
   background: transparent !important;
   border: 0 !important;
@@ -394,9 +493,9 @@ button.submit,
 button.submit-button,
 .submit-button,
 button.lg.primary {
-  background: var(--twin-gold) !important;
-  border: 1px solid var(--twin-gold) !important;
-  color: #111111 !important;
+  background: var(--twin-purple) !important;
+  border: 1px solid var(--twin-purple) !important;
+  color: #ffffff !important;
   min-height: 42px !important;
   min-width: 42px !important;
   align-self: center !important;
@@ -410,9 +509,9 @@ button.primary:hover,
 button.submit:hover,
 .submit-button:hover,
 button.lg.primary:hover {
-  background: #ffc320 !important;
-  border-color: #ffc320 !important;
-  color: #111111 !important;
+  background: #8a47ab !important;
+  border-color: #8a47ab !important;
+  color: #ffffff !important;
   transform: translateY(-1px);
 }
 button.submit-button:disabled, .submit-button:disabled {
@@ -431,7 +530,7 @@ button[variant="primary"] svg {
   margin: 0 auto !important;
   display: block !important;
   align-self: center !important;
-  color: #111111 !important;
+  color: #ffffff !important;
   fill: currentColor !important;
   stroke: currentColor !important;
 }
@@ -441,22 +540,27 @@ button[variant="primary"] svg {
 .examples, .examples-holder, [data-testid="examples"] {
   background: transparent !important;
   padding: 0 !important;
-  margin-top: 6px !important;
+  margin-top: 22px !important;
   gap: 10px !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
 }
 .examples table, .examples-table { background: transparent !important; border: 0 !important; }
 .examples button, .example, .examples td button, [data-testid="examples"] button {
   background: var(--twin-surface-2) !important;
-  border: 1px solid var(--twin-border) !important;
-  border-radius: 12px !important;
+  border: 1px solid var(--twin-border-strong) !important;
+  border-radius: 999px !important;
   color: var(--twin-text) !important;
   text-transform: none !important;
   letter-spacing: 0 !important;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
   font-size: 13.5px !important;
   font-weight: 450 !important;
-  line-height: 1.45 !important;
-  padding: 12px 14px !important;
+  line-height: 1.3 !important;
+  padding: 8px 14px !important;
+  width: auto !important;
+  flex: 0 1 auto !important;
   text-align: left !important;
   min-height: 0 !important;
   align-self: auto !important;
@@ -505,8 +609,8 @@ button[variant="primary"] svg {
 /* ---------- Light / dark switch (button added by JS, fixed top-right) ---------- */
 button.twin-theme-toggle {
   position: fixed !important;
-  top: 16px !important;
-  right: 16px !important;
+  top: 12px !important;
+  right: clamp(14px, 3vw, 28px) !important;
   z-index: 1000 !important;
   width: 40px !important;
   height: 40px !important;
@@ -529,6 +633,22 @@ button.twin-theme-toggle:hover {
 }
 button.twin-theme-toggle svg { width: 18px; height: 18px; display: block; }
 
+/* Empty-chat hero: centre it, but never clip its top when it is taller than the area */
+.placeholder-content { justify-content: safe center !important; overflow-y: auto !important; }
+
+/* Phone tweaks. Media queries only work for elements inside `.contain`
+   (Gradio prefixes selectors in @media with `.gradio-container… .contain`),
+   which is true for the top bar and hero. */
+@media (max-width: 640px) {
+  .twin-link .twin-link-text { display: none; }
+  .twin-topbar .twin-link { padding: 8px !important; }
+  .twin-brand-sub { letter-spacing: .08em !important; font-size: 9.5px !important; }
+  .twin-portrait { width: 60px !important; height: 60px !important; margin-bottom: 14px !important; }
+  .twin-hero .twin-hero-title { font-size: 26px !important; margin-bottom: 10px !important; }
+  .twin-hero .twin-hero-sub { font-size: 14px !important; }
+  .twin-hero { padding-top: 4px !important; }
+}
+
 /* ---------- Small screens ----------
    No @media here: Gradio rewrites selectors inside @media blocks (prefixes them
    with `.gradio-container … .contain`), which breaks them. Sizes above use
@@ -542,7 +662,11 @@ JS = """
   if (window.__twinInit) return;
   window.__twinInit = true;
 
-  document.title = 'Digital Twin';
+  // Gradio resets the tab title after load; keep ours.
+  const TITLE = 'Chana Blinder · Digital Twin';
+  const keepTitle = () => { if (document.title !== TITLE) document.title = TITLE; };
+  keepTitle();
+  new MutationObserver(keepTitle).observe(document.head, { childList: true, subtree: true, characterData: true });
 
   // ---- Theme: dark by default, with a light/dark switch ----
   // Order of precedence: ?__theme=light|dark in the URL, then the visitor's
@@ -607,8 +731,17 @@ JS = """
 
 # Gradio 6 does not reliably run the `js=` launch hook, so the same script is
 # also injected via `head=`. It waits for <body> before touching the page.
+_FONTS = (
+    '<link rel="preconnect" href="https://fonts.googleapis.com">'
+    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
+    'family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600'
+    '&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">'
+)
+
 HEAD = (
-    "<script>"
+    _FONTS
+    + "<script>"
     "(function(){var run=" + JS.strip() + ";"
     "if(document.body){run();}else{document.addEventListener('DOMContentLoaded',run);}"
     "})();"
