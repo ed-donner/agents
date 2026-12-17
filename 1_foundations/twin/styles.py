@@ -502,6 +502,33 @@ button[variant="primary"] svg {
 /* ---------- Selection ---------- */
 ::selection { background: var(--twin-gold); color: #111111; }
 
+/* ---------- Light / dark switch (button added by JS, fixed top-right) ---------- */
+button.twin-theme-toggle {
+  position: fixed !important;
+  top: 16px !important;
+  right: 16px !important;
+  z-index: 1000 !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--twin-border) !important;
+  background: var(--twin-surface) !important;
+  color: var(--twin-muted) !important;
+  box-shadow: var(--twin-shadow) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  align-self: auto !important;
+  letter-spacing: 0 !important;
+}
+button.twin-theme-toggle:hover {
+  color: var(--twin-gold) !important;
+  border-color: var(--twin-gold) !important;
+}
+button.twin-theme-toggle svg { width: 18px; height: 18px; display: block; }
+
 /* ---------- Small screens ----------
    No @media here: Gradio rewrites selectors inside @media blocks (prefixes them
    with `.gradio-container … .contain`), which breaks them. Sizes above use
@@ -510,7 +537,48 @@ button[variant="primary"] svg {
 
 JS = """
 () => {
+  // Guard: this runs from <head> (see HEAD below); Gradio's own js= hook may
+  // also call it, so make sure it only initialises once.
+  if (window.__twinInit) return;
+  window.__twinInit = true;
+
   document.title = 'Digital Twin';
+
+  // ---- Theme: dark by default, with a light/dark switch ----
+  // Order of precedence: ?__theme=light|dark in the URL, then the visitor's
+  // last choice (saved in localStorage), then dark.
+  const THEME_KEY = 'twin-theme';
+  const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+  const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  const readSaved = () => { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } };
+  const save = (m) => { try { localStorage.setItem(THEME_KEY, m); } catch (e) {} };
+  const urlTheme = new URLSearchParams(location.search).get('__theme');
+  let theme = (urlTheme === 'light' || urlTheme === 'dark') ? urlTheme
+            : (readSaved() === 'light' ? 'light' : 'dark');
+
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'twin-theme-toggle';
+  document.body.appendChild(toggle);
+
+  const applyTheme = () => {
+    document.body.classList.toggle('dark', theme === 'dark');
+    // Show the icon of the mode you'd switch TO.
+    toggle.innerHTML = theme === 'dark' ? SUN : MOON;
+    const label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+  };
+  toggle.addEventListener('click', () => {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    save(theme);
+    applyTheme();
+  });
+  applyTheme();
+  // If Gradio flips the class itself (e.g. on an OS theme change), keep our choice.
+  new MutationObserver(() => {
+    if (document.body.classList.contains('dark') !== (theme === 'dark')) applyTheme();
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   const focusInput = () => {
     const areas = document.querySelectorAll('textarea');
@@ -536,3 +604,13 @@ JS = """
   new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
 }
 """
+
+# Gradio 6 does not reliably run the `js=` launch hook, so the same script is
+# also injected via `head=`. It waits for <body> before touching the page.
+HEAD = (
+    "<script>"
+    "(function(){var run=" + JS.strip() + ";"
+    "if(document.body){run();}else{document.addEventListener('DOMContentLoaded',run);}"
+    "})();"
+    "</script>"
+)
