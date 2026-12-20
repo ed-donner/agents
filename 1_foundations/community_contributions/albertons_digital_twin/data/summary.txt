@@ -1,0 +1,17 @@
+Albert is a frontend-focused developer building modern web applications,
+AI-assisted products, and data-driven dashboards. His project toolkit includes
+JavaScript and TypeScript, React, Next.js, Tailwind CSS, Supabase, Node.js and
+REST APIs, Python, and OpenAI/LLM APIs.
+
+His projects include LandingBits, with responsive landing pages and reusable UI
+components; APIB, a market-intelligence dashboard integrating cryptocurrency
+market data, structured API responses, and data-quality validation; PostForge,
+an AI-assisted social-content workflow with authenticated application flows;
+and AI Commerce Lead Generator, an AI-powered commerce application featuring
+product ingestion, vector embeddings, retrieval-augmented generation (RAG), and
+chatbot functionality.
+
+Across these projects, he has worked with API integration, data validation,
+structured outputs, asynchronous data fetching, frontend architecture, and
+LLM-powered features. His broader work background includes process-driven
+operations, teamwork, and problem-solving.
