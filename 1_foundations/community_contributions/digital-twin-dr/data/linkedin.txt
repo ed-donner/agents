@@ -1,0 +1,111 @@
+Contact
+dianeraie@gmail.com
+www.linkedin.com/in/raie (LinkedIn)
+dr-portfolio-site.vercel.app/
+(Personal)
+Top Skills
+Machine Learning
+Artificial Neural Networks
+Artificial Intelligence (AI)
+Certifications
+Certified Professional in Python
+Programming 1
+AI Engineer Core Track: LLM
+Engineering, RAG, QLoRA, Agents
+AWS Well-Architected
+Presentation Mastery Pathways
+AWS Certified Solutions Architect
+Honors-Awards
+Pi Mu Epsilon
+Grace Hopper Scholar
+Dichha Rai
+Full Stack | AI/ML Engineer
+San Francisco Bay Area
+Summary
+I am an engineer primarily working in software, with experience on
+several embedded programming projects. I enjoy writing code and
+building things that are amusing, funny, and helpful.
+Experience
+Apple
+Software Engineer
+July 2024 - May 2025 (11 months)
+Sunnyvale, California, United States
+- Used Universal Robot (UR) UR10 collaborative robot arm, RobotIQ Gripper
+to automate payment systems.
+- Made features to get real-time data from robot-payment systems API to the
+front end using React Async Thunk.
+- Modularized the codebase by making packages for each individual
+component involved in robot arm and payment systems.
+- Built APIs to get different components’ data and the interactions between
+them.
+- Used FastAPI framework to build the APIs and send data to the FastAPI
+server.
+- Built a custom logger module to standardize the logger usage in the
+codebase.
+- Built Local Area Network (LAN) to communicate different payment systems
+such as payment terminal, payment United Lab server attached with Brand
+Test Tool, robot arm and Python server.
+- Wrote documentation for the features built.
+Ambient Photonics
+Consultant
+August 2023 - February 2024 (7 months)
+Scotts Valley, California, United States
+- Built a robust desktop application to take Photovoltaic cells' measurements in
+multiple light intensity (lux) values.
+- Wrote user-guide for the application.
+Page 1 of 3
+- Gave technical feedback along with a prototype of redesigned software
+architecture with multiprocessing module for an existing codebase.
+First Republic
+Consultant
+March 2022 - June 2023 (1 year 4 months)
+San Francisco Bay Area
+- Built APIs for retrieving data involving transactions of deposits, loans, risks
+using Django REST, FastAPI and GraphQL
+- Used OAuth 2.0 grant types for authorization
+- Built frameworks for assessing data quality in both unidirectional and
+bidirectional flow
+- Made prototypes for Proof of Concept of projects
+- Wrote scripts and run as cron jobs
+- Debugged codes for python based codebases
+- Sole backend developer in a three person developer team
+Cisco
+Engineer/Developer
+October 2019 - March 2022 (2 years 6 months)
+San Jose, California, United States
+- Assisted in integrating k8s to an in-house orchestrator
+- Generated, analyzed and visualized network devices progress trace logs for
+instrumentation.
+- Wrote show commands that give succinct information involving configuration
+of network services built using Software-Defined Networking approach.
+- Wrote lux tests for simulation of different network services and make the
+codebase have code coverage of at least 75%.
+- Implemented validation of user inputs in network services’ configurations.
+- Fixed bugs of severity level 3 to 6 such as possible autocompletion of user
+input fields in a terminal for both brownfield and greenfield services .
+Tribe Dynamics
+Software Engineer
+February 2019 - July 2019 (6 months)
+San Francisco Bay Area
+- Implemented note-taking feature and integrated with audit trails of
+influencer’s profile.
+- Fixed two complex bugs involving many layers of deep and wide
+relationships among objects.
+Page 2 of 3
+- Fixed bugs involving Vue and Vuex
+Runestone
+Developer II
+October 2018 - January 2019 (4 months)
+- Made components accessible by adhering to WCAG 2.0 AA compliance.
+- Components are used to build textbooks. Built a custom utility component to
+filter and render texts of any length correctly
+Education
+University of Iowa
+Master of Computer Science, Computer Science · (August 2016 - May 2018)
+Luther College
+Bachelor of Arts - BA, Major: Computer Science, Minor: Mathematics · (August
+2012 - May 2016)
+UWC Mahindra College
+International Baccalaureate (IBDP), Chemistry, Biology, English A2,
+Mathematics, Self-taught Nepali, Psychology
+Page 3 of 3
