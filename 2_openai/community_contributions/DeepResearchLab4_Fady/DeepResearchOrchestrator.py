@@ -116,7 +116,7 @@ Only perform up to five web searches if needed. Otherwise do not call the web se
 If you decided to rewrite the report (article), then make sure to keep it under two pages of less.'''
 
 
-auditAgent = Agent(name="AuditAgent", model="gpt-6-luna", instructions=auditAgentInstructions, tools=auditAgentTools, output_type= ReportGuardrail) # TODO: Can this be implemented as InputGuardrail at the Orchestrator Agent ?
+auditAgent = Agent(name="AuditAgent", model="gpt-6-luna", instructions=auditAgentInstructions, tools=auditAgentTools, output_type= ReportGuardrail) 
 
 async def log_audit_result(result) -> str:
     audit = result.final_output_as(ReportGuardrail)
