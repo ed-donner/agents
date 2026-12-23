@@ -5,16 +5,22 @@ from styles import CSS, JS, EXAMPLES
 from dotenv import load_dotenv
 import gradio as gr
 
+from llm_providers import PROVIDERS
+
 load_dotenv(override=True)
 
-MODEL_NAME = "gpt-5.4-mini"
+MODEL_NAME = PROVIDERS["groq"]["models"][0]
 
-openai = OpenAI()
+base_url=PROVIDERS["groq"]["base_url"]
+api_key=PROVIDERS["groq"]["api_key"]
+
+openai = OpenAI(base_url=base_url, api_key=api_key)
 
 system = [{"role": "system", "content": TWIN_SYSTEM_PROMPT}]
 
 
 def chat(message, history):
+    history = [{"role": h["role"], "content": h["content"]} for h in history]
     messages = system + history + [{"role": "user", "content": message}]
     response = openai.chat.completions.create(model=MODEL_NAME, messages=messages, tools=tools)
     while response.choices[0].finish_reason == "tool_calls":
