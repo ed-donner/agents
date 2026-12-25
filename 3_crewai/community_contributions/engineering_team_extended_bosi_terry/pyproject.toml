@@ -1,0 +1,21 @@
+[project]
+name = "dev_team_agents"
+version = "0.1.0"
+description = "A CrewAI team of AI agents that plans, designs, builds and tests apps in any stack"
+authors = [{ name = "Bosi (Terry) Lin", email = "13360346+lb0ss@users.noreply.github.com" }]
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "crewai[anthropic,tools]==1.14.4",
+]
+
+[project.scripts]
+dev_team_agents = "dev_team_agents.main:run"
+run_crew = "dev_team_agents.main:run"
+replay = "dev_team_agents.main:replay"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.crewai]
+type = "crew"
