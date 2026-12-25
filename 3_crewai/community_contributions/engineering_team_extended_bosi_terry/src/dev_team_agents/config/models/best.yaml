@@ -1,0 +1,7 @@
+# Strongest models everywhere.
+product_manager: anthropic/claude-opus-5-5
+ui_ux_designer: anthropic/claude-opus-5-5
+tech_lead: anthropic/claude-opus-5-5
+backend_engineer: anthropic/claude-opus-5-5
+frontend_engineer: anthropic/claude-opus-5-5
+test_engineer: anthropic/claude-opus-5-5
