@@ -2,11 +2,15 @@
 
 Set MASSIVE_API_KEY to use live data. Without it, prices come from market_simulator
 so the whole trading floor still runs out of the box.
+
+Massive's free plan allows 5 calls a minute, so we save each real price in the database and reuse it.
 """
 
 import os
+import time
 from dotenv import load_dotenv
 from massive import RESTClient
+from .database import read_price, write_price
 from .market_simulator import simulated_price
 
 load_dotenv(override=True)
@@ -32,15 +36,31 @@ def _previous_close(client: RESTClient, symbol: str) -> float:
 price_methods = [_last_trade, _snapshot, _previous_close]
 plan_tier = 0
 
+# How long to reuse a saved price, in seconds: a live price for a minute, a closing price for an hour
+LIVE_PRICE_SECONDS = 60
+CLOSING_PRICE_SECONDS = 60 * 60
+
 
 def get_share_price(symbol: str) -> float:
     """Return the current price for a symbol, from Massive or the simulator."""
-    if massive_api_key:
-        try:
-            return get_share_price_massive(symbol)
-        except Exception as e:
-            print(f"Massive API unavailable ({e}); using a simulated price")
-    return simulated_price(symbol)
+    if not massive_api_key:
+        return simulated_price(symbol)
+
+    saved = read_price(symbol)
+    if saved and time.time() < saved[1]:
+        return saved[0]
+    try:
+        price = get_share_price_massive(symbol)
+    except Exception as e:
+        if saved:
+            print(f"Massive API unavailable ({e}); using the last real price")
+            return saved[0]
+        print(f"Massive API unavailable ({e}); using a simulated price")
+        return simulated_price(symbol)
+    is_closing_price = price_methods[plan_tier] is _previous_close
+    seconds = CLOSING_PRICE_SECONDS if is_closing_price else LIVE_PRICE_SECONDS
+    write_price(symbol, price, time.time() + seconds)
+    return price
 
 
 def get_share_price_massive(symbol: str) -> float:
