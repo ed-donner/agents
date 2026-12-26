@@ -1,6 +1,7 @@
 """Gradio app for the Sidekick. Run with: uv run app.py"""
 
 import html
+import traceback
 
 import gradio as gr
 
@@ -30,9 +31,18 @@ def render_todos(todos):
 
 
 async def setup():
+    """Start a Sidekick. If its MCP servers don't start, say so in the chat."""
     sidekick = Sidekick()
-    await sidekick.setup()
-    return sidekick, gr.update(interactive=True)
+    try:
+        await sidekick.setup()
+    except Exception:
+        traceback.print_exc()
+        problem = (
+            "The Sidekick couldn't start. Look for the error in the terminal, or in the notebook if you "
+            "started it there. Then press Reset to try again."
+        )
+        return None, gr.update(interactive=False), [{"role": "assistant", "content": problem}]
+    return sidekick, gr.update(interactive=True), None
 
 
 def approval_buttons(sidekick):
@@ -42,7 +52,8 @@ def approval_buttons(sidekick):
 
 
 async def process_message(sidekick, message, success_criteria, history):
-    if sidekick is None:  # the user clicked before setup finished bringing up the MCP servers
+    if sidekick is None:  # the MCP servers are still starting, or they failed to start
+        gr.Info("The Sidekick isn't ready")
         return history, *approval_buttons(sidekick), sidekick
     if sidekick.paused:
         gr.Info("Please approve or decline first")
@@ -71,9 +82,8 @@ def watch_todos(sidekick):
 async def reset(sidekick):
     if sidekick:
         sidekick.cleanup()
-    new_sidekick = Sidekick()
-    await new_sidekick.setup()
-    return "", "", None, *approval_buttons(new_sidekick), new_sidekick
+    new_sidekick, go_update, chat = await setup()
+    return "", "", chat, *approval_buttons(new_sidekick), new_sidekick, go_update
 
 
 def free_resources(sidekick):
@@ -102,7 +112,7 @@ with gr.Blocks(title="Sidekick") as ui:
 
     timer = gr.Timer(1)
 
-    ui.load(setup, [], [sidekick, go_button])
+    ui.load(setup, [], [sidekick, go_button, chatbot])
     timer.tick(watch_todos, [sidekick], [todos_panel], show_progress="hidden")
     message.submit(process_message, [sidekick, message, success_criteria, chatbot],
                    [chatbot, approve_button, decline_button, sidekick])
@@ -113,7 +123,7 @@ with gr.Blocks(title="Sidekick") as ui:
     approve_button.click(approve, [sidekick, chatbot], [chatbot, approve_button, decline_button, sidekick])
     decline_button.click(decline, [sidekick, chatbot], [chatbot, approve_button, decline_button, sidekick])
     reset_button.click(reset, [sidekick],
-                       [message, success_criteria, chatbot, approve_button, decline_button, sidekick])
+                       [message, success_criteria, chatbot, approve_button, decline_button, sidekick, go_button])
 
 
 if __name__ == "__main__":

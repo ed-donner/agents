@@ -13,6 +13,14 @@ The defaults are the larger models, for the best-looking arcade. To run cheaply,
 ORCHESTRATOR_MODEL=gemini-3.5-flash-lite WORKER_MODEL=gpt-5.4-mini uv run agent_loop.py
 ```
 
+In PowerShell on Windows, set them first. They last until you close the terminal:
+
+```powershell
+$env:ORCHESTRATOR_MODEL="gemini-3.5-flash-lite"
+$env:WORKER_MODEL="gpt-5.4-mini"
+uv run agent_loop.py
+```
+
 The orchestrator passes `WORKER_MODEL` to each worker through the environment, so every worker uses the model you choose here. Run a worker on its own (the Day 2 to 4 demo, with no arguments) and it falls back to its own committed model, so the standalone days are unaffected.
 
 A worker speaks to whichever provider its framework points at. All five workers here call OpenAI, so `WORKER_MODEL` takes any OpenAI model that works with tools in both of its APIs: the MAF and Mastra workers use the Responses API, and the other three use Chat Completions. To reach a different provider, change the model client inside that worker exactly as its own day's `SWAP_AI` notes describe; the orchestrator does not need to know.

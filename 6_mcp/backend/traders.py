@@ -62,7 +62,9 @@ async def get_researcher(mcp_servers, model_name) -> Agent:
 
 async def get_researcher_tool(mcp_servers, model_name) -> Tool:
     researcher = await get_researcher(mcp_servers, model_name)
-    return researcher.as_tool(tool_name="Researcher", tool_description=research_tool())
+    return researcher.as_tool(
+        tool_name="Researcher", tool_description=research_tool(), max_turns=MAX_TURNS
+    )
 
 
 class Trader:

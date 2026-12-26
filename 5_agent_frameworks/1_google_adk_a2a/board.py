@@ -16,6 +16,7 @@ import sqlite3
 from pathlib import Path
 
 from rich.console import Console
+from rich.markup import escape
 
 BOARD_PATH = Path(os.environ.get("BOARD_PATH", Path(__file__).resolve().parent / "board.sqlite"))
 
@@ -102,11 +103,11 @@ def show_board(path: Path = BOARD_PATH) -> None:
 
 
 def _format(todo: dict, kind: str, indent: str) -> str:
-    label = f"{indent}{kind} #{todo['id']}: {todo['task']}"
+    label = f"{indent}{kind} #{todo['id']}: {escape(todo['task'])}"
     if todo["status"] == "done":
         line = f"[green][strike]{label}[/strike][/green]"
         if todo["result"]:
-            line += f"  [dim]{todo['result']}[/dim]"
+            line += f"  [dim]{escape(todo['result'])}[/dim]"
         return line
     if todo["status"] == "in_progress":
         return f"[yellow]{label}[/yellow]"

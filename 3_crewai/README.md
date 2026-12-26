@@ -81,6 +81,10 @@ CrewAI 1.14.4 uses `gpt-4.1-mini` for any agent without an `llm` line, and OpenA
 
 Each new project has an `AGENTS.md` from CrewAI with examples that use `gpt-4o` and `gpt-4o-mini`. These shut down on the same day. If you use a Coding Agent, tell it to use `openai/gpt-5.4-mini`.
 
+If `crewai create` made a `.env` file in your new project, delete it. CrewAI only reads the nearest `.env` file. Your other keys are in the one in the project root (agents).
+
+The financial researcher and the stock picker search the web with Serper. They need a free `SERPER_API_KEY` from https://serper.dev in your `.env` file.
+
 ## Community Contributions
 
 It would be great to see your PRs in community_contributions! But please trim back the projects - make them concise.

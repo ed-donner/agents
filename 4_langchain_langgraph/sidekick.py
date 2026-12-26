@@ -22,6 +22,7 @@ from langchain.agents.middleware import (
     PIIMiddleware,
     TodoListMiddleware,
 )
+from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError
 from langchain_core.messages import ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
@@ -33,6 +34,7 @@ load_dotenv(override=True)
 HERE = os.path.dirname(os.path.abspath(__file__))
 SANDBOX = os.path.join(HERE, "sandbox")
 MAX_ATTEMPTS = 3
+MAX_MODEL_CALLS = 30  # for each attempt
 
 
 class EvaluatorOutput(BaseModel):
@@ -80,8 +82,6 @@ class Sidekick:
         self.sessions = None
         self.worker = None
         self.evaluator = None
-        self.task = ""
-        self.success_criteria = ""
         self.attempts = 0
         self.turn_start = 0
         self.paused = False
@@ -100,7 +100,7 @@ class Sidekick:
                 TodoListMiddleware(),
                 PIIMiddleware("email"),
                 PIIMiddleware("credit_card", apply_to_tool_results=True),
-                ModelCallLimitMiddleware(run_limit=30),
+                ModelCallLimitMiddleware(run_limit=MAX_MODEL_CALLS, exit_behavior="error"),
                 HumanInTheLoopMiddleware(
                     interrupt_on={"send_push_notification": True, "request_human_help": True}
                 ),
@@ -109,16 +109,11 @@ class Sidekick:
         )
         self.evaluator = ChatOpenAI(model="gpt-5.4-mini").with_structured_output(EvaluatorOutput)
 
-    async def evaluate(
-        self, message: str, success_criteria: str, last_reply: str, tools_used: list[str]
-    ) -> EvaluatorOutput:
+    async def evaluate(self, request: str, last_reply: str, tools_used: list[str]) -> EvaluatorOutput:
         prompt = f"""You decide whether an assistant has met the success criteria for a task.
 
-The user's request was:
-{message}
-
-The success criteria are:
-{success_criteria}
+The user's request, followed by the success criteria, was:
+{request}
 
 The tools the assistant called while working, in order:
 {", ".join(tools_used) or "none"}
@@ -135,8 +130,7 @@ needs clarification, or seems stuck. Give brief, concrete feedback."""
         """One turn of conversation: the worker attempts the task and the evaluator checks it,
         retrying with feedback up to MAX_ATTEMPTS. If the worker pauses for approval, this
         returns straight away with paused set, and resume() continues the same turn."""
-        self.task = message
-        self.success_criteria = success_criteria or "The answer should be clear, correct and complete"
+        success_criteria = success_criteria or "The answer should be clear, correct and complete"
         self.attempts = 0
         self.todos = []
         state = await self.worker.aget_state(self.config)
@@ -145,7 +139,7 @@ needs clarification, or seems stuck. Give brief, concrete feedback."""
             "messages": [
                 {
                     "role": "user",
-                    "content": f"{message}\n\nThe success criteria for this task are: {self.success_criteria}",
+                    "content": f"{message}\n\nThe success criteria for this task are: {success_criteria}",
                 }
             ]
         }
@@ -164,8 +158,13 @@ needs clarification, or seems stuck. Give brief, concrete feedback."""
     async def _advance(self, payload, history: list) -> list:
         while True:
             result = None
-            async for result in self.worker.astream(payload, config=self.config, stream_mode="values"):
-                self.todos = result.get("todos", self.todos)
+            try:
+                async for result in self.worker.astream(payload, config=self.config, stream_mode="values"):
+                    self.todos = result.get("todos", self.todos)
+            except ModelCallLimitExceededError:
+                self.paused = False
+                stopped = f"I stopped because I reached the limit of {MAX_MODEL_CALLS} model calls for one attempt."
+                return history + [{"role": "assistant", "content": stopped}]
 
             if "__interrupt__" in result:
                 actions = result["__interrupt__"][0].value["action_requests"]
@@ -185,7 +184,9 @@ needs clarification, or seems stuck. Give brief, concrete feedback."""
                 for call in (getattr(m, "tool_calls", None) or [])
             ]
             self.attempts += 1
-            verdict = await self.evaluate(self.task, self.success_criteria, reply, tools_used)
+            # The worker's copy of the request has email addresses and card numbers removed
+            request = result["messages"][self.turn_start].content
+            verdict = await self.evaluate(request, reply, tools_used)
             if verdict.success_criteria_met or verdict.user_input_needed or self.attempts >= MAX_ATTEMPTS:
                 return history + [
                     {"role": "assistant", "content": reply},
