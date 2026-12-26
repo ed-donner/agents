@@ -14,7 +14,7 @@ model = OpenAIModel(
         "api_key": os.environ["OPENROUTER_API_KEY"],  # any non-empty string for a local server
         "base_url": "https://openrouter.ai/api/v1",   # or http://localhost:11434/v1 for Ollama
     },
-    model_id="gpt-5.4-mini",
+    model_id="openai/gpt-5.4-mini",  # for Ollama, a model you have pulled
 )
 ```
 
@@ -29,7 +29,7 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
 model = OpenAIChatModel(
-    "gpt-5.4-mini",
+    "openai/gpt-5.4-mini",  # for Ollama, a model you have pulled
     provider=OpenAIProvider(
         base_url="https://openrouter.ai/api/v1",      # or http://localhost:11434/v1 for Ollama
         api_key=os.environ["OPENROUTER_API_KEY"],

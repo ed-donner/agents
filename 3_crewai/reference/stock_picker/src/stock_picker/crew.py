@@ -6,6 +6,7 @@ from crewai_tools import SerperDevTool
 from .tools.push_tool import send_push_notification
 
 # memory=True uses gpt-4o-mini, which OpenAI shuts down on January 14, 2027
+# Memory also uses an OpenAI embedding model. Without an OpenAI key, use memory = False, or see CrewAI in guide 9
 memory = Memory(llm="openai/gpt-5.4-mini")
 
 

@@ -78,6 +78,9 @@ class Account(BaseModel):
 
     def buy_shares(self, symbol: str, quantity: int, rationale: str) -> str:
         """ Buy shares of a stock if sufficient funds are available. """
+        if quantity < 1:
+            raise ValueError("Quantity must be at least 1.")
+        symbol = symbol.upper()
         price = get_share_price(symbol)
         buy_price = price * (1 + SPREAD)
         total_cost = buy_price * quantity
@@ -102,6 +105,9 @@ class Account(BaseModel):
 
     def sell_shares(self, symbol: str, quantity: int, rationale: str) -> str:
         """ Sell shares of a stock if the user has enough shares. """
+        if quantity < 1:
+            raise ValueError("Quantity must be at least 1.")
+        symbol = symbol.upper()
         if self.holdings.get(symbol, 0) < quantity:
             raise ValueError(f"Cannot sell {quantity} shares of {symbol}. Not enough shares held.")
         

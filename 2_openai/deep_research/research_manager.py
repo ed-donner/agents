@@ -15,7 +15,7 @@ class ResearchManager:
             search_plan = await self.plan_searches(query)
             yield f"Searches planned, starting {len(search_plan.searches)} searches..."     
             search_results = await self.perform_searches(search_plan)
-            yield "Searches complete, writing report..."
+            yield f"{len(search_results)} of {len(search_plan.searches)} searches complete, writing report..."
             report = await self.write_report(query, search_results)
             yield "Report written, sending email..."
             email_status = await self.send_email(report)
@@ -27,9 +27,15 @@ class ResearchManager:
         return result.final_output
 
     async def perform_searches(self, search_plan: WebSearchPlan) -> list[str]:
-        """ Perform the searches to perform for the query """
+        """ Perform the searches for the query, leaving out any that fail """
         tasks = [self.search(item) for item in search_plan.searches]
-        return await asyncio.gather(*tasks)
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        failures = [result for result in results if isinstance(result, Exception)]
+        for failure in failures:
+            print(f"Search failed: {failure}")
+        if len(failures) == len(results):
+            raise RuntimeError("Every search failed")
+        return [result for result in results if result not in failures]
 
     async def search(self, item: WebSearchItem) -> str | None:
         """ Perform a search for the query """
