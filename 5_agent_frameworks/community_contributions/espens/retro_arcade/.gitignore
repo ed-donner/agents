@@ -1,0 +1,5 @@
+site/
+.playwright-mcp/
+__pycache__/
+llm_gateway_local.py
+.env*
