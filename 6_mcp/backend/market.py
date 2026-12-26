@@ -10,6 +10,7 @@ import os
 import time
 from dotenv import load_dotenv
 from massive import RESTClient
+from massive.exceptions import BadResponse
 from .database import read_price, write_price
 from .market_simulator import simulated_price
 
@@ -28,7 +29,8 @@ def _snapshot(client: RESTClient, symbol: str) -> float:
 
 
 def _previous_close(client: RESTClient, symbol: str) -> float:
-    return float(client.get_previous_close_agg(symbol)[0].close)
+    closes = client.get_previous_close_agg(symbol)
+    return float(closes[0].close) if closes else 0.0  # Massive has no prices for this symbol
 
 
 # Best price first, prior close last. Lower tier plans reject the earlier calls,
@@ -42,7 +44,7 @@ CLOSING_PRICE_SECONDS = 60 * 60
 
 
 def get_share_price(symbol: str) -> float:
-    """Return the current price for a symbol, from Massive or the simulator."""
+    """Return the current price for a symbol, from Massive or the simulator. 0 means Massive doesn't know the symbol."""
     if not massive_api_key:
         return simulated_price(symbol)
 
@@ -57,6 +59,8 @@ def get_share_price(symbol: str) -> float:
             return saved[0]
         print(f"Massive API unavailable ({e}); using a simulated price")
         return simulated_price(symbol)
+    if price == 0:
+        return 0.0
     is_closing_price = price_methods[plan_tier] is _previous_close
     seconds = CLOSING_PRICE_SECONDS if is_closing_price else LIVE_PRICE_SECONDS
     write_price(symbol, price, time.time() + seconds)
@@ -67,13 +71,22 @@ def get_share_price_massive(symbol: str) -> float:
     """Best price the plan allows, remembering the working tier to avoid repeat failures."""
     global plan_tier
     client = RESTClient(massive_api_key)
+    price = None
+    temporary_failure = False
     for tier in range(plan_tier, len(price_methods)):
         try:
             price = price_methods[tier](client, symbol)
-            plan_tier = tier
-            return price
+        except BadResponse:
+            continue  # Massive refused the call, usually because the plan doesn't include it
         except Exception:
+            temporary_failure = True  # such as a rate limit or a network error. We try this tier again next time
             continue
+        if price:
+            if not temporary_failure:
+                plan_tier = tier
+            return price
+    if price == 0 and not temporary_failure:
+        return 0.0
     raise RuntimeError(f"No Massive price available for {symbol}")
 
 

@@ -37,7 +37,7 @@ pushover_url = "https://api.pushover.net/1/messages.json"
 
 def push(message):
     print(f"Push: {message}")
-    payload = {"user": pushover_user, "token": pushover_token, "message": message}
+    payload = {"user": pushover_user, "token": pushover_token, "message": message[:1024]}  # Pushover's limit
     response = requests.post(pushover_url, data=payload)
     if not response.ok:
         raise RuntimeError(f"Pushover error: {response.status_code} {response.text}")

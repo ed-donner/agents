@@ -74,6 +74,7 @@ class TolerateToolErrors(AgentMiddleware):
 class Sidekick:
     def __init__(self):
         self.sidekick_id = str(uuid.uuid4())
+        self.config = {"configurable": {"thread_id": self.sidekick_id}}
         self.memory = InMemorySaver()
         self.tools = None
         self.sessions = None
@@ -82,6 +83,7 @@ class Sidekick:
         self.task = ""
         self.success_criteria = ""
         self.attempts = 0
+        self.turn_start = 0
         self.paused = False
         self.pending_actions = 0
         self.todos = []
@@ -137,6 +139,8 @@ needs clarification, or seems stuck. Give brief, concrete feedback."""
         self.success_criteria = success_criteria or "The answer should be clear, correct and complete"
         self.attempts = 0
         self.todos = []
+        state = await self.worker.aget_state(self.config)
+        self.turn_start = len(state.values.get("messages", []))
         payload = {
             "messages": [
                 {
@@ -158,10 +162,9 @@ needs clarification, or seems stuck. Give brief, concrete feedback."""
         return await self._advance(payload, history)
 
     async def _advance(self, payload, history: list) -> list:
-        config = {"configurable": {"thread_id": self.sidekick_id}}
         while True:
             result = None
-            async for result in self.worker.astream(payload, config=config, stream_mode="values"):
+            async for result in self.worker.astream(payload, config=self.config, stream_mode="values"):
                 self.todos = result.get("todos", self.todos)
 
             if "__interrupt__" in result:
@@ -175,8 +178,10 @@ needs clarification, or seems stuck. Give brief, concrete feedback."""
             reply = result["messages"][-1].content
             not_done = {m.tool_call_id for m in result["messages"] if getattr(m, "status", None) == "error"}
             tools_used = [
-                call["name"] + (" (failed or declined)" if call["id"] in not_done else "")
-                for m in result["messages"]
+                call["name"]
+                + (" (failed or declined)" if call["id"] in not_done else "")
+                + (" (for an earlier request)" if position < self.turn_start else "")
+                for position, m in enumerate(result["messages"])
                 for call in (getattr(m, "tool_calls", None) or [])
             ]
             self.attempts += 1
