@@ -1,9 +1,12 @@
-from crewai import Agent, Crew, Process, Task
+from crewai import Agent, Crew, Memory, Process, Task
 from crewai.project import CrewBase, agent, crew, task
 from crewai.agents.agent_builder.base_agent import BaseAgent
 from pydantic import BaseModel, Field
 from crewai_tools import SerperDevTool
 from .tools.push_tool import send_push_notification
+
+# memory=True uses gpt-4o-mini, which OpenAI shuts down on January 14, 2027
+memory = Memory(llm="openai/gpt-5.4-mini")
 
 
 class TrendingCompany(BaseModel):
@@ -37,17 +40,17 @@ class StockPicker():
     @agent
     def trending_company_finder(self) -> Agent:
         return Agent(config=self.agents_config['trending_company_finder'],
-                     tools=[SerperDevTool()], memory=True)
+                     tools=[SerperDevTool()], memory=memory)
     
     @agent
     def financial_researcher(self) -> Agent:
         return Agent(config=self.agents_config['financial_researcher'],
-                     tools=[SerperDevTool()], memory=True)
+                     tools=[SerperDevTool()], memory=memory)
 
     @agent
     def stock_picker(self) -> Agent:
         return Agent(config=self.agents_config['stock_picker'], 
-                     tools=[send_push_notification], memory=True)
+                     tools=[send_push_notification], memory=memory)
     
     @task
     def find_trending_companies(self) -> Task:
@@ -85,7 +88,7 @@ class StockPicker():
             tasks=self.tasks, 
             process=Process.hierarchical,
             verbose=True,
-            memory=True,
+            memory=memory,
             tracing=True,
             manager_agent=manager
         )

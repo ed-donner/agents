@@ -50,6 +50,14 @@ From the `3_crewai` directory:
 
 `crewai create crew [project_name]`
 
+Then add this line to every agent in `agents.yaml`:
+
+`llm: openai/gpt-5.4-mini`
+
+CrewAI 1.14.4 uses `gpt-4.1-mini` for any agent without an `llm` line, and OpenAI shuts that model down on January 14, 2027. The models listed in the setup questions are also old. You can pick any of them, because the `llm` line replaces your choice.
+
+Each new project has an `AGENTS.md` from CrewAI with examples that use `gpt-4o` and `gpt-4o-mini`. These shut down on the same day. If you use a Coding Agent, tell it to use `openai/gpt-5.4-mini`.
+
 ## Community Contributions
 
 It would be great to see your PRs in community_contributions! But please trim back the projects - make them concise.
