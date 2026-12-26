@@ -13,6 +13,7 @@ from .templates import (
     rebalance_message,
     research_tool,
 )
+from .database import write_log
 from .mcp_servers import trader_mcp_servers, researcher_mcp_servers
 
 load_dotenv(override=True)
@@ -122,4 +123,5 @@ class Trader:
             await self.run_with_trace()
         except Exception as e:
             print(f"Error running trader {self.name}: {e}")
+            write_log(self.name, "error", f"{type(e).__name__}: {e}")
         self.do_trade = not self.do_trade

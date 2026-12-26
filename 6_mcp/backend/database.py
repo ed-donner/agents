@@ -75,7 +75,7 @@ def read_log(name: str, last_n=10):
         cursor.execute('''
             SELECT datetime, type, message FROM logs 
             WHERE name = ? 
-            ORDER BY datetime DESC
+            ORDER BY id DESC
             LIMIT ?
         ''', (name.lower(), last_n))
         

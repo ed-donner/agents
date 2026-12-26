@@ -18,9 +18,8 @@ class ResearchManager:
             yield "Searches complete, writing report..."
             report = await self.write_report(query, search_results)
             yield "Report written, sending email..."
-            await self.send_email(report)
-            yield "Email sent, research complete"
-            yield report.markdown_report
+            email_status = await self.send_email(report)
+            yield f"{email_status}\n\n---\n\n{report.markdown_report}"
 
     async def plan_searches(self, query: str) -> WebSearchPlan:
         """ Plan the searches to perform for the query """
@@ -44,5 +43,7 @@ class ResearchManager:
         result = await Runner.run(writer_agent, input_message)
         return result.final_output
     
-    async def send_email(self, report: ReportData) -> None:
-        await Runner.run(email_agent, report.markdown_report)
+    async def send_email(self, report: ReportData) -> str:
+        """ Email the report, and return the agent's account of whether it was sent """
+        result = await Runner.run(email_agent, report.markdown_report)
+        return result.final_output

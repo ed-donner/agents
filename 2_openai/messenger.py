@@ -11,6 +11,8 @@ EMAIL_SMTP_SERVER = os.getenv("EMAIL_SMTP_SERVER")
 EMAIL_APP_PASSWORD = os.getenv("EMAIL_APP_PASSWORD")
 
 def send_email(subject, text_body, html_body):
+    if not (EMAIL_ADDRESS and EMAIL_SMTP_SERVER and EMAIL_APP_PASSWORD):
+        raise ValueError("Set EMAIL_ADDRESS, EMAIL_SMTP_SERVER and EMAIL_APP_PASSWORD in your .env file")
     msg = EmailMessage()
     msg["From"] = EMAIL_ADDRESS
     msg["To"] = EMAIL_ADDRESS
@@ -31,5 +33,7 @@ pushover_url = "https://api.pushover.net/1/messages.json"
 def push(message):
     print(f"Push: {message}")
     payload = {"user": pushover_user, "token": pushover_token, "message": message}
-    requests.post(pushover_url, data=payload)
+    response = requests.post(pushover_url, data=payload)
+    if not response.ok:
+        raise RuntimeError(f"Pushover error: {response.status_code} {response.text}")
 

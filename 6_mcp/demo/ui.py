@@ -13,6 +13,7 @@ mapper = {
     "generation": Color.YELLOW,
     "response": Color.MAGENTA,
     "account": Color.RED,
+    "error": Color.ORANGE,
 }
 
 

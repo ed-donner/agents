@@ -79,6 +79,8 @@ def main() -> None:
         slug = worker["slug"]
         built = orchestrator.is_built(SITE / slug)
         print(f"  {worker['name']:<28} {'ok' if built else 'INCOMPLETE'}  ({slug}/)")
+        if not built:
+            print(f"    See what happened in {orchestrator.log_path(SITE, slug)}")
 
     index = SITE / "index.html"
     print("\nThe team has finished. Open this to play:")
