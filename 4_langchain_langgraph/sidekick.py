@@ -67,6 +67,7 @@ class TolerateToolErrors(AgentMiddleware):
             return ToolMessage(
                 content=f"That tool call failed: {error}. Try another approach.",
                 tool_call_id=request.tool_call["id"],
+                status="error",
             )
 
 
@@ -146,9 +147,14 @@ needs clarification, or seems stuck. Give brief, concrete feedback."""
         }
         return await self._advance(payload, history + [{"role": "user", "content": message}])
 
-    async def resume(self, history: list) -> list:
-        """Approve the actions the worker paused on, and continue the turn."""
-        payload = Command(resume={"decisions": [{"type": "approve"}] * self.pending_actions})
+    async def resume(self, history: list, approved: bool = True) -> list:
+        """Approve or decline the actions the worker paused on, and continue the turn."""
+        if approved:
+            decision = {"type": "approve"}
+        else:
+            decision = {"type": "reject", "message": "I changed my mind and decided not to do this. Please carry on without it."}
+            self.attempts = MAX_ATTEMPTS  # finish the turn, rather than retrying what the user declined
+        payload = Command(resume={"decisions": [decision] * self.pending_actions})
         return await self._advance(payload, history)
 
     async def _advance(self, payload, history: list) -> list:
@@ -167,8 +173,11 @@ needs clarification, or seems stuck. Give brief, concrete feedback."""
 
             self.paused = False
             reply = result["messages"][-1].content
+            not_done = {m.tool_call_id for m in result["messages"] if getattr(m, "status", None) == "error"}
             tools_used = [
-                call["name"] for m in result["messages"] for call in (getattr(m, "tool_calls", None) or [])
+                call["name"] + (" (failed or declined)" if call["id"] in not_done else "")
+                for m in result["messages"]
+                for call in (getattr(m, "tool_calls", None) or [])
             ]
             self.attempts += 1
             verdict = await self.evaluate(self.task, self.success_criteria, reply, tools_used)

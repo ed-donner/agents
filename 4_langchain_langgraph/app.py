@@ -35,16 +35,30 @@ async def setup():
     return sidekick, gr.update(interactive=True)
 
 
+def approval_buttons(sidekick):
+    """Show the Approve and Decline buttons only while the Sidekick is waiting for an answer."""
+    visible = sidekick is not None and sidekick.paused
+    return gr.update(visible=visible), gr.update(visible=visible)
+
+
 async def process_message(sidekick, message, success_criteria, history):
     if sidekick is None:  # the user clicked before setup finished bringing up the MCP servers
-        return history, gr.update(visible=False), sidekick
+        return history, *approval_buttons(sidekick), sidekick
+    if sidekick.paused:
+        gr.Info("Please approve or decline first")
+        return history, *approval_buttons(sidekick), sidekick
     results = await sidekick.run_turn(message, success_criteria, history)
-    return results, gr.update(visible=sidekick.paused), sidekick
+    return results, *approval_buttons(sidekick), sidekick
 
 
 async def approve(sidekick, history):
     results = await sidekick.resume(history)
-    return results, gr.update(visible=sidekick.paused), sidekick
+    return results, *approval_buttons(sidekick), sidekick
+
+
+async def decline(sidekick, history):
+    results = await sidekick.resume(history, approved=False)
+    return results, *approval_buttons(sidekick), sidekick
 
 
 def watch_todos(sidekick):
@@ -59,7 +73,7 @@ async def reset(sidekick):
         sidekick.cleanup()
     new_sidekick = Sidekick()
     await new_sidekick.setup()
-    return "", "", None, gr.update(visible=False), new_sidekick
+    return "", "", None, *approval_buttons(new_sidekick), new_sidekick
 
 
 def free_resources(sidekick):
@@ -82,6 +96,7 @@ with gr.Blocks(title="Sidekick") as ui:
             success_criteria = gr.Textbox(show_label=False, placeholder="What are your success criteria?")
     with gr.Row():
         reset_button = gr.Button("Reset", elem_id="reset-button")
+        decline_button = gr.Button("Decline", visible=False, elem_id="decline-button")
         approve_button = gr.Button("Approve and continue", visible=False, elem_id="approve-button")
         go_button = gr.Button("Go!", elem_id="go-button", interactive=False)
 
@@ -90,13 +105,15 @@ with gr.Blocks(title="Sidekick") as ui:
     ui.load(setup, [], [sidekick, go_button])
     timer.tick(watch_todos, [sidekick], [todos_panel], show_progress="hidden")
     message.submit(process_message, [sidekick, message, success_criteria, chatbot],
-                   [chatbot, approve_button, sidekick])
+                   [chatbot, approve_button, decline_button, sidekick])
     success_criteria.submit(process_message, [sidekick, message, success_criteria, chatbot],
-                            [chatbot, approve_button, sidekick])
+                            [chatbot, approve_button, decline_button, sidekick])
     go_button.click(process_message, [sidekick, message, success_criteria, chatbot],
-                    [chatbot, approve_button, sidekick])
-    approve_button.click(approve, [sidekick, chatbot], [chatbot, approve_button, sidekick])
-    reset_button.click(reset, [sidekick], [message, success_criteria, chatbot, approve_button, sidekick])
+                    [chatbot, approve_button, decline_button, sidekick])
+    approve_button.click(approve, [sidekick, chatbot], [chatbot, approve_button, decline_button, sidekick])
+    decline_button.click(decline, [sidekick, chatbot], [chatbot, approve_button, decline_button, sidekick])
+    reset_button.click(reset, [sidekick],
+                       [message, success_criteria, chatbot, approve_button, decline_button, sidekick])
 
 
 if __name__ == "__main__":

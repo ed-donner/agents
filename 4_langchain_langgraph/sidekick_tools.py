@@ -18,7 +18,13 @@ load_dotenv(override=True)
 # Wikimedia rejects the wikipedia library's default user agent, so identify ourselves properly
 wikipedia.set_user_agent("agentic-track-course (https://edwarddonner.com)")
 
-search = GoogleSerperRun(api_wrapper=GoogleSerperAPIWrapper())
+serper = GoogleSerperRun(api_wrapper=GoogleSerperAPIWrapper())
+
+
+@tool
+def search(query: str) -> str:
+    """Search the web with Google."""
+    return serper.run(query)
 
 wikipedia_lookup = WikipediaQueryRun(api_wrapper=WikipediaAPIWrapper())
 

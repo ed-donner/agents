@@ -14,13 +14,36 @@ To see the tools you have installed in your environment. If you have the crewai 
 
 Now install crewai, and if you use this then you will have EXACTLY the same version as me:
 
-`uv tool install crewai==1.14.4`
+`uv tool install crewai==1.14.4 --python 3.13`
+
+The `--python 3.13` part is there because CrewAI 1.14.4 doesn't work with Python 3.14. uv downloads Python 3.13 if you don't have it.
 
 And then do `uv tool list` to confirm you have CrewAI 1.14.4!
 
-If you want, you could use the latest version (just don't pin to 1.14.4) but then you might encounter changes - CrewAI does sometimes make breaking changes.
+I recommend staying on 1.14.4 for this week. Newer versions of CrewAI create projects with JSON files, and the videos and my projects use YAML. If you do use a newer version, this command creates a project with the YAML layout:
 
-A student (thank you June C.) mentioned that if you have Python 3.14 installed on your system then you might later hit an error involving 'chroma_server_nofile' when you create a Crew project. If this happens, please run this: `uv tool install crewai==1.14.4 --python 3.13 --reinstall`
+`crewai create crew [project_name] --classic`
+
+If you installed CrewAI without `--python 3.13`, you might hit an error involving 'chroma_server_nofile' (thank you June C.). If this happens, please run this: `uv tool install crewai==1.14.4 --python 3.13 --reinstall`
+
+### If you have an Intel Mac
+
+CrewAI 1.14.4 needs a version of the `lancedb` package that isn't available for Intel Macs. These steps from a student use an older version of it.
+
+1. Create a file called `overrides.txt` with this line in it: `lancedb==0.25.3`
+
+2. In the same directory, run this command:  
+`uv tool install crewai==1.14.4 --python 3.13 --overrides overrides.txt --no-build`
+
+3. Add this to the end of `pyproject.toml` in each Crew project, then run `crewai install` in that project:
+
+```toml
+[tool.uv]
+override-dependencies = ["lancedb==0.25.3"]
+required-environments = ["sys_platform == 'darwin' and platform_machine == 'x86_64'"]
+```
+
+### Coding Agents
 
 If you'd like to use Coding Agents to help with CrewAI, then here are instructions:  
 

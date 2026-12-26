@@ -46,6 +46,8 @@ def researcher_mcp_servers(name: str) -> list[MCPServerStdio]:
     Tavily's server offers several tools; we restrict it to web search so the
     researcher reaches for plain search rather than its heavier crawl or deep-research tools.
     """
+    if not tavily_env["TAVILY_API_KEY"]:
+        raise ValueError("Add TAVILY_API_KEY to your .env file. Part 2 of Lab 3 has the steps.")
     fetch = MCPServerStdio(
         {"command": "uvx", "args": ["--with", "mcp<2","mcp-server-fetch"]},
         client_session_timeout_seconds=TIMEOUT,

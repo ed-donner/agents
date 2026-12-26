@@ -77,11 +77,11 @@ CSS = """
     font-weight: 700; box-shadow: 0 2px 8px rgba(255, 183, 6, 0.4);
 }
 #approve-button:hover { background: #ECAD0A !important; }
-#reset-button {
+#reset-button, #decline-button {
     background: #FFFFFF !important; color: #BC101F !important;
     border: 1px solid #BC101F !important; font-weight: 600;
 }
-#reset-button:hover { background: #BC101F !important; color: #FFFFFF !important; }
+#reset-button:hover, #decline-button:hover { background: #BC101F !important; color: #FFFFFF !important; }
 """
 
 # The brand is light mode, so steer Gradio away from the system dark preference.

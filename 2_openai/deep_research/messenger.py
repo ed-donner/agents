@@ -10,8 +10,13 @@ EMAIL_ADDRESS = os.getenv("EMAIL_ADDRESS")
 EMAIL_SMTP_SERVER = os.getenv("EMAIL_SMTP_SERVER")
 EMAIL_APP_PASSWORD = os.getenv("EMAIL_APP_PASSWORD")
 
+# Use email if it is set up in .env, otherwise Pushover. To choose Pushover anyway, add USE_EMAIL=false to .env
+email_is_set_up = bool(EMAIL_ADDRESS and EMAIL_SMTP_SERVER and EMAIL_APP_PASSWORD)
+USE_EMAIL = email_is_set_up and os.getenv("USE_EMAIL", "true").lower() == "true"
+print("Messages will go by email" if USE_EMAIL else "Messages will go to Pushover")
+
 def send_email(subject, text_body, html_body):
-    if not (EMAIL_ADDRESS and EMAIL_SMTP_SERVER and EMAIL_APP_PASSWORD):
+    if not email_is_set_up:
         raise ValueError("Set EMAIL_ADDRESS, EMAIL_SMTP_SERVER and EMAIL_APP_PASSWORD in your .env file")
     msg = EmailMessage()
     msg["From"] = EMAIL_ADDRESS
