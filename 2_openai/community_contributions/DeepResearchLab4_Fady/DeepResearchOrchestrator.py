@@ -1,11 +1,16 @@
-import asyncio
-import os
-import requests
+import sys
+from pathlib import Path
 import gradio as gr
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 from agents import Agent, Runner, trace, function_tool, WebSearchTool
+
+_TWO_OPENAI_DIR = str(Path(__file__).resolve().parents[2])
+if _TWO_OPENAI_DIR not in sys.path:
+    sys.path.insert(0, _TWO_OPENAI_DIR)
+
 from messenger import push
+
 load_dotenv(override=True)
 
 PlanningAgentToolDescription = '''helps come up with short related follow-up questions to ask the user about the research topic.
