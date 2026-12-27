@@ -1,0 +1,51 @@
+# Sobre Proyecto2:    2_lab2_vicagent_lmClaude.ipynb
+
+## Qué incluye
+Breve descripción del agente o ejercicio.
+Estoy haciendo uso de los aprendido en el día 1 y 2 para hacer un sistema multiagente.
+Un director de una empresa que debe coordinar el departamento de producción y mantenimiento de una herramienta SaaS con el departamento de ventas.
+
+En vez de solicitar correos lo que pido es una serie de checkpoints (hitos) para que de pongan de acuerdo los departamentos. 
+
+El agente director debe lidiar con los 2 departamente para establecer una hoja de ruta que parta de la necesidad del mercado, contacto con el cliente, tiempo de desarrollo y mantniemiento.
+
+El director debe delegar estas tareas en los sigueintes agentes
+
+- Agent de Ventas
+
+- Agente de Desarrollo
+
+- Otros 
+    -(no incluido) pero puede ser un operador de crecimiento y/o creador de contenido)
+    -(no incluido) Puede ser un agente que busque leads o potenciales clientes
+    -(no incluido) Puede ser un agente que se encargue de mandar correo a los clientes potenciales haciendo uso de los agentes del dia 2.
+
+
+## Cómo probarlo
+He usado claude sdk y lmstudio sdk como versión local gratuita
+
+Setup server LM Studio
+https://lmstudio.ai/docs/developer/core/server
+
+
+Claude Anthropic
+You´ll need credit in claude console
+You´ll need create an API key
+Check Doc:
+https://code.claude.com/docs/en/agent-sdk/configuration
+
+
+## Notas
+
+cuidado con el uso de Antropic yo usé sonet en los 3 modelos y el coste en EUR subíó a 0.17 €.  Se puede afinar mejor el gasto, controlando mejor qué modelo usar, turnos y costes.
+
+Usé desùés haiku
+
+Con LMstudio notese que uso python (funciones python) para poder usar un agente como herramienta con la función:
+
+# funcion python que puede usar Agente como herramiente
+def run_agent(instructions: str, task: str) -> str:
+    chat = lms.Chat(instructions)
+    chat.add_user_message(task)
+    result = model.respond(chat)
+    return result.content
