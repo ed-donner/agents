@@ -1,6 +1,8 @@
 from pypdf import PdfReader
 
-reader = PdfReader("linkedin.pdf")
+from pathlib import Path
+
+reader = PdfReader(str(Path(__file__).resolve().parents[3] / "twin" / "linkedin.pdf"))
 
 linkedin = ""
 for page in reader.pages:
