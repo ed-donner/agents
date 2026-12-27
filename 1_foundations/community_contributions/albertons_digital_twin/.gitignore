@@ -1,0 +1,24 @@
+.env
+.env.*
+!.env.example
+
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Keep private profile documents and visitor records out of Git.
+*.pdf
+visitor_records.json
+visitor_records*.json
+data/visitor_records*.json
+data/contact_requests.json
+data/unknown_questions.json
+data/.record-*.tmp
+*.tmp
+*.jsonl
+
+# Do not commit notebooks or saved notebook outputs with this scaffold.
+*.ipynb*
+.ipynb_checkpoints/

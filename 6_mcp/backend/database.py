@@ -20,6 +20,7 @@ with sqlite3.connect(DB) as conn:
             message TEXT
         )
     ''')
+    cursor.execute('CREATE TABLE IF NOT EXISTS prices (symbol TEXT PRIMARY KEY, price REAL, expires REAL)')
     conn.commit()
 
 def write_account(name, account_dict):
@@ -40,6 +41,16 @@ def read_account(name):
         row = cursor.fetchone()
         return json.loads(row[0]) if row else None
     
+def write_price(symbol: str, price: float, expires: float):
+    """Save a share price, with the time after which it should be looked up again."""
+    with sqlite3.connect(DB) as conn:
+        conn.execute('INSERT OR REPLACE INTO prices VALUES (?, ?, ?)', (symbol.upper(), price, expires))
+
+def read_price(symbol: str):
+    """Return the saved (price, expires) for a symbol, or None."""
+    with sqlite3.connect(DB) as conn:
+        return conn.execute('SELECT price, expires FROM prices WHERE symbol = ?', (symbol.upper(),)).fetchone()
+
 def write_log(name: str, type: str, message: str):
     """
     Write a log entry to the logs table.
@@ -75,7 +86,7 @@ def read_log(name: str, last_n=10):
         cursor.execute('''
             SELECT datetime, type, message FROM logs 
             WHERE name = ? 
-            ORDER BY datetime DESC
+            ORDER BY id DESC
             LIMIT ?
         ''', (name.lower(), last_n))
         

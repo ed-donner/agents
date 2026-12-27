@@ -12,7 +12,7 @@ pushover_url = "https://api.pushover.net/1/messages.json"
 
 
 def push(text):
-    requests.post(
+    response = requests.post(
         pushover_url,
         data={
             "token": pushover_token,
@@ -20,6 +20,8 @@ def push(text):
             "message": text,
         },
     )
+    if not response.ok:
+        print(f"Pushover error: {response.status_code} {response.text}", flush=True)
 
 
 def record_user_details(email, name="Name not provided", notes="not provided"):
@@ -81,7 +83,12 @@ def handle_tool_calls(tool_calls):
         arguments = json.loads(tool_call.function.arguments)
         print(f"Tool called: {tool_name}", flush=True)
         tool = tool_map.get(tool_name)
-        result = tool(**arguments) if tool else "Unknown tool: " + tool_name
+        try:
+            result = tool(**arguments) if tool else "Unknown tool: " + tool_name
+        except Exception as e:
+            # Tell the model what went wrong, such as a missing email address
+            result = f"The tool failed: {e}"
+            print(result, flush=True)
         results.append(
             {"role": "tool", "content": json.dumps(result), "tool_call_id": tool_call.id}
         )

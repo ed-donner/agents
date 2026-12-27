@@ -17,6 +17,11 @@ def reset_sandbox() -> None:
     subprocess.run(["uv", "init", "--bare", "--python", "3.13"], cwd=SANDBOX_DIR, check=True)
     subprocess.run(["uv", "add", "gradio"], cwd=SANDBOX_DIR, check=True)
 
+def is_in_sandbox(filename: str) -> bool:
+    """Whether this filename is inside the sandbox directory. For example, "../main.py" isn't."""
+    return (SANDBOX_DIR / filename).resolve().is_relative_to(SANDBOX_DIR.resolve())
+
+
 @tool("List Sandbox Files")
 def list_sandbox_files() -> str:
     """
@@ -40,6 +45,8 @@ def read_sandbox_file(filename: str) -> str:
     Returns:
         The file's contents, or a message if the file does not exist.
     """
+    if not is_in_sandbox(filename):
+        return f"Not allowed: {filename} is outside the sandbox."
     path = SANDBOX_DIR / filename
     if not path.is_file():
         return f"No such file in the sandbox: {filename}"
@@ -58,6 +65,8 @@ def write_sandbox_file(filename: str, content: str) -> str:
     Returns:
         A confirmation message.
     """
+    if not is_in_sandbox(filename):
+        return f"Not allowed: {filename} is outside the sandbox."
     path = SANDBOX_DIR / filename
     path.write_text(content)
     return f"Wrote {len(content)} characters to {filename}."

@@ -1,5 +1,5 @@
 """
-Simple, stateful multi-turn SDR conversation manager (no Pydantic).
+Simple, stateful multi-turn SDR conversation manager (with Pydantic SDRReply + guardrails).
 
 Works with any EmailProvider (SmtpImapProvider by default, or Resend/SendGrid later).
 Persists thread history in a plain JSON file so it's easy to inspect and later
@@ -14,10 +14,17 @@ import html
 import json
 from pathlib import Path
 import re
-from typing import Callable, Awaitable
+from typing import Any, Awaitable, Callable, Literal
 import uuid
 
-from agents import Agent, Runner, trace
+from pydantic import BaseModel, Field
+from agents import (
+    Agent,
+    InputGuardrailTripwireTriggered,
+    OutputGuardrailTripwireTriggered,
+    Runner,
+    trace,
+)
 
 try:
     from .email_provider import EmailProvider, InboundEmail, OutboundEmail, SendResult
@@ -46,24 +53,49 @@ AUTO_REPLY_HINTS = (
 )
 
 
-def create_sdr_reply_agent(model_name: str = "gpt-5.4-mini") -> Agent:
-    """Create the conversational SDR agent that keeps email threads moving."""
+class SDRReply(BaseModel):
+    prospect_intent: Literal["interested", "question", "objection", "opt_out", "unclear"] = Field(
+        description="Detected intent of the prospect's latest reply"
+    )
+    needs_human_handoff: bool = Field(
+        description="True if the prospect asks for custom pricing, legal/security docs, or explicitly wants a human"
+    )
+    reply_body: str = Field(
+        description="Plain-text reply body from Alex, SDR at ComplAI (no Subject line, no placeholder brackets)"
+    )
+
+
+def create_sdr_reply_agent(
+    model_name: Any = "gpt-5.4-mini",
+    input_guardrails: list | None = None,
+    output_guardrails: list | None = None,
+) -> Agent:
+    """Create the conversational SDR agent with structured SDRReply output and optional guardrails."""
     instructions = """
 You are Alex, an SDR at ComplAI (AI-powered SOC2 compliance and audit prep SaaS).
 You are replying inside an ongoing email thread with a prospect.
 
 Guidelines:
 - Read the conversation history and directly answer the prospect's latest message.
-- Keep replies concise (60 to 130 words), friendly, and natural—like a real human SDR.
+- Classify prospect_intent accurately (interested, question, objection, opt_out, or unclear).
+- Set needs_human_handoff=True if the prospect asks for custom pricing, legal/security docs, or a human AE.
+- Keep reply_body concise (60 to 130 words), friendly, and natural—like a real human SDR.
 - Never invent fake pricing tiers, discounts, or customer names. If asked for detailed pricing
   or security docs, offer to share an overview on a quick 15-minute call.
 - End with one clear, low-friction next step (e.g., suggesting two time windows for a quick chat).
 - Sign off as:
   Alex
   SDR at ComplAI
-- Output ONLY the reply body text (no 'Subject:' line and no placeholder brackets like [Time]).
+- Put ONLY the plain-text reply body in reply_body (no 'Subject:' line and no placeholder brackets like [Time]).
 """.strip()
-    return Agent(name="Conversation SDR Agent", instructions=instructions, model=model_name)
+    return Agent(
+        name="Conversation SDR Agent",
+        instructions=instructions,
+        model=model_name,
+        output_type=SDRReply,
+        input_guardrails=input_guardrails or [],
+        output_guardrails=output_guardrails or [],
+    )
 
 
 def clean_reply_text(raw_text: str) -> str:
@@ -266,9 +298,55 @@ async def handle_inbound_reply(
         "Write Alex's next reply to keep the conversation moving forward."
     )
 
-    with trace(f"SDR Reply ({thread['thread_id']})"):
-        run_res = await Runner.run(reply_agent, prompt)
-    reply_text = str(run_res.final_output).strip()
+    try:
+        with trace(f"SDR Reply ({thread['thread_id']})"):
+            run_res = await Runner.run(reply_agent, prompt)
+    except InputGuardrailTripwireTriggered as exc:
+        # Remove the blocked message from history so it does not poison future turns
+        thread["history"].pop()
+        store.save()
+        return {
+            "action": "blocked_by_guardrail",
+            "guardrail_type": "input",
+            "reason": str(exc.guardrail_result.output.output_info),
+            "thread_id": thread["thread_id"],
+        }
+    except OutputGuardrailTripwireTriggered as exc:
+        store.save()
+        return {
+            "action": "blocked_by_guardrail",
+            "guardrail_type": "output",
+            "reason": str(exc.guardrail_result.output.output_info),
+            "thread_id": thread["thread_id"],
+        }
+
+    raw_output = run_res.final_output
+    if isinstance(raw_output, SDRReply):
+        prospect_intent = raw_output.prospect_intent
+        if prospect_intent == "opt_out":
+            thread["status"] = "closed_opt_out"
+            store.save()
+            return {
+                "action": "closed",
+                "reason": "opt_out_detected_by_llm",
+                "prospect_intent": prospect_intent,
+                "thread_id": thread["thread_id"],
+            }
+        if raw_output.needs_human_handoff:
+            thread["status"] = "needs_human"
+            store.save()
+            if on_escalate:
+                await on_escalate(thread, clean_body)
+            return {
+                "action": "escalated",
+                "reason": "needs_human_handoff",
+                "prospect_intent": prospect_intent,
+                "thread_id": thread["thread_id"],
+            }
+        reply_text = raw_output.reply_body.strip()
+    else:
+        prospect_intent = None
+        reply_text = str(raw_output).strip()
 
     reply_subject = thread["subject"]
     if not reply_subject.lower().startswith("re:"):
@@ -301,6 +379,7 @@ async def handle_inbound_reply(
         "action": "replied",
         "thread_id": thread["thread_id"],
         "turn_count": thread["turn_count"],
+        "prospect_intent": prospect_intent,
         "reply_text": reply_text,
         "message_id": send_res.message_id,
     }

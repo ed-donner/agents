@@ -2,7 +2,7 @@ from datetime import datetime
 from .market import massive_api_key
 
 if massive_api_key:
-    note = "You have access to live market data tools; use them to look up share prices, trends, technical indicators and fundamentals."
+    note = "You have access to live market data tools; use them to look up share prices, trends, technical indicators and fundamentals. When the market is closed, snapshot prices can be 0. Use the last trade or the previous day's close instead."
 else:
     note = "You have access to a market data tool; use your lookup_share_price tool to get the current share price for any symbol."
 

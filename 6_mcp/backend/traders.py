@@ -13,6 +13,7 @@ from .templates import (
     rebalance_message,
     research_tool,
 )
+from .database import write_log
 from .mcp_servers import trader_mcp_servers, researcher_mcp_servers
 
 load_dotenv(override=True)
@@ -29,10 +30,11 @@ OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
 MAX_TURNS = 30
 
-openrouter_client = AsyncOpenAI(base_url=OPENROUTER_BASE_URL, api_key=openrouter_api_key)
-deepseek_client = AsyncOpenAI(base_url=DEEPSEEK_BASE_URL, api_key=deepseek_api_key)
-grok_client = AsyncOpenAI(base_url=GROK_BASE_URL, api_key=grok_api_key)
-gemini_client = AsyncOpenAI(base_url=GEMINI_BASE_URL, api_key=google_api_key)
+# If a key is missing, "not-set" stops the library from sending your OpenAI key to that provider
+openrouter_client = AsyncOpenAI(base_url=OPENROUTER_BASE_URL, api_key=openrouter_api_key or "not-set")
+deepseek_client = AsyncOpenAI(base_url=DEEPSEEK_BASE_URL, api_key=deepseek_api_key or "not-set")
+grok_client = AsyncOpenAI(base_url=GROK_BASE_URL, api_key=grok_api_key or "not-set")
+gemini_client = AsyncOpenAI(base_url=GEMINI_BASE_URL, api_key=google_api_key or "not-set")
 
 
 def get_model(model_name: str):
@@ -60,7 +62,9 @@ async def get_researcher(mcp_servers, model_name) -> Agent:
 
 async def get_researcher_tool(mcp_servers, model_name) -> Tool:
     researcher = await get_researcher(mcp_servers, model_name)
-    return researcher.as_tool(tool_name="Researcher", tool_description=research_tool())
+    return researcher.as_tool(
+        tool_name="Researcher", tool_description=research_tool(), max_turns=MAX_TURNS
+    )
 
 
 class Trader:
@@ -121,4 +125,5 @@ class Trader:
             await self.run_with_trace()
         except Exception as e:
             print(f"Error running trader {self.name}: {e}")
+            write_log(self.name, "error", f"{type(e).__name__}: {e}")
         self.do_trade = not self.do_trade

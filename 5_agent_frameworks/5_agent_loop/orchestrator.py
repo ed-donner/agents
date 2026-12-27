@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -64,11 +65,16 @@ def is_built(folder: Path) -> bool:
     return all((folder / f).exists() and (folder / f).stat().st_size for f in GAME_FILES)
 
 
+def log_path(site_dir: Path, slug: str) -> Path:
+    """Where a builder's own output goes, to read when its game does not appear."""
+    return site_dir / f"{slug}.log"
+
+
 def _launch(goal_id: int, worker: dict, board_path: Path) -> subprocess.Popen:
     """Start one worker as a subprocess against the shared board.
 
-    stdout and stderr go to DEVNULL: a worker's framework banner would otherwise tear
-    the live board, and the worker only ever talks to us through the board. On POSIX,
+    stdout and stderr go to a log file in site/: a worker's framework banner would
+    otherwise tear the live board, and the log shows why a builder failed. On POSIX,
     start_new_session puts the worker and its uv/npx/MCP tree in their own session so a
     timeout can stop the whole tree at once; on Windows the same job is done by
     taskkill /T in _terminate, so no new group is needed at launch.
@@ -76,15 +82,14 @@ def _launch(goal_id: int, worker: dict, board_path: Path) -> subprocess.Popen:
     argv = catalog.launch_argv(worker, goal_id, board_path)
     cwd = str((catalog.HERE / worker["file"]).resolve().parent)
     group = {} if sys.platform == "win32" else {"start_new_session": True}
-    return subprocess.Popen(
-        argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=cwd, **group
-    )
+    with log_path(board_path.parent, worker["slug"]).open("a", encoding="utf-8") as log:
+        return subprocess.Popen(argv, stdout=log, stderr=subprocess.STDOUT, cwd=cwd, **group)
 
 
 def _terminate(proc: subprocess.Popen) -> None:
-    """Stop a worker and its uv/npx/MCP child tree (used only when a worker overruns its
-    timeout). On Windows taskkill /T kills the whole tree by pid; on POSIX a SIGTERM to
-    the process group does the same."""
+    """Stop a worker and its uv/npx/MCP child tree (used when a worker overruns its
+    timeout, or is still running when the program ends). On Windows taskkill /T kills
+    the whole tree by pid; on POSIX a SIGTERM to the process group does the same."""
     try:
         if sys.platform == "win32":
             subprocess.run(
@@ -112,7 +117,19 @@ class Team:
         self.objectives: dict[str, str] = {}  # slug -> the objective the orchestrator assigned
         self.registry: dict[int, dict] = {}  # goal id -> worker (with its objective), colours the live board
         self.pending: list[subprocess.Popen] = []  # launched but not yet waited for
+        self.launched: list[subprocess.Popen] = []  # every worker started, so none outlives the run
         self.fixed: set[str] = set()  # slugs that have had their one fix
+
+    def launch(self, goal_id: int, worker: dict) -> None:
+        proc = _launch(goal_id, worker, self.board_path)
+        self.pending.append(proc)
+        self.launched.append(proc)
+
+    def stop_workers(self) -> None:
+        """Stop any worker still running, after an early finish or Ctrl-C."""
+        for proc in self.launched:
+            if proc.poll() is None:
+                _terminate(proc)
 
     def _built(self, slug: str) -> bool:
         return is_built(self.site_dir / slug)
@@ -168,7 +185,7 @@ def make_tools(team: Team) -> list:
         task = prompts.GAME_TASK.format(language=team.language, objective=objective, slug=slug)
         goal_id = board.add_goal(task)
         team.registry[goal_id] = {**worker, "objective": objective}
-        team.pending.append(_launch(goal_id, worker, team.board_path))
+        team.launch(goal_id, worker)
         return f"Launched {worker['name']} to invent a {team.language} game teaching {objective} (folder {slug}/)."
 
     async def wait_for_team() -> str:
@@ -242,7 +259,7 @@ def make_tools(team: Team) -> list:
         text = prompts.FIX_TASK.format(language=team.language, slug=slug, objective=objective, symptom=problem)
         goal_id = board.add_goal(text)
         team.registry[goal_id] = {**worker, "objective": objective}
-        team.pending.append(_launch(goal_id, worker, team.board_path))
+        team.launch(goal_id, worker)
         return f"Sent {worker['name']} back to fix its game (folder {slug}/)."
 
     async def build_hub() -> str:
@@ -291,8 +308,8 @@ async def _run(team: Team) -> None:
         # A transient model or network error (a DNS blip, a 5xx from the API) on the
         # orchestrator's own call would otherwise crash the whole run with a traceback.
         # The games are already built on disk, so stop cleanly and let the safety net
-        # below finish the hub. The type is printed so a real fault is still visible.
-        print(f"\n  NOTE: the orchestrator stopped early after an error ({type(exc).__name__}); wrapping up with what is built.")
+        # below finish the hub. The error is printed so a real fault is still visible.
+        print(f"\n  NOTE: the orchestrator stopped early after an error; wrapping up with what is built.\n  {type(exc).__name__}: {exc}")
     finally:
         try:
             await runner.close()
@@ -310,11 +327,27 @@ def _ensure_site(team: Team) -> None:
         print("  NOTE: the orchestrator did not author index.html; wrote the plain template instead.")
 
 
+def _clear_site(site_dir: Path) -> None:
+    """Remove the last run's games, style, home page and logs, so that everything in
+    site/ at the end was built by this run."""
+    for worker in catalog.WORKERS:
+        folder = site_dir / worker["key"]
+        if folder.exists():
+            shutil.rmtree(folder)
+        log_path(site_dir, worker["key"]).unlink(missing_ok=True)
+    for name in ("common.css", "index.html"):
+        (site_dir / name).unlink(missing_ok=True)
+
+
 def run(language: str, workers: list[dict], site_dir: Path, board_path: Path) -> Team:
-    """Reset the shared board, then let the orchestrator agent build and check the arcade."""
+    """Clear the last run, then let the orchestrator agent build and check the arcade."""
     site_dir.mkdir(parents=True, exist_ok=True)
+    _clear_site(site_dir)
     board.reset_board()
     team = Team(language, workers, site_dir, board_path)
-    asyncio.run(_run(team))
+    try:
+        asyncio.run(_run(team))
+    finally:
+        team.stop_workers()
     _ensure_site(team)
     return team

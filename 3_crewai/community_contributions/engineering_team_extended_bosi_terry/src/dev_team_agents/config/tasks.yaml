@@ -1,0 +1,100 @@
+prd_task:
+  description: >
+    Write the PRD for these requirements:
+
+    {requirements}
+
+    Include: a one-paragraph summary; target user; in scope and out of scope; user stories, each with numbered,
+    testable acceptance criteria (AC-1, AC-2, ... numbered across the whole document); and any constraints the user stated
+    (stack, port, URLs, exact labels and button text, which you must copy word for word).
+    Do not choose technologies the user did not name. Keep it short.
+  expected_output: >
+    The PRD in markdown, starting with a level-1 heading. No preamble and no code fences around the whole document.
+  agent: product_manager
+  output_file: sandbox/docs/prd.md
+
+mockup_task:
+  description: >
+    Design the app from the approved PRD as static mockups in the sandbox folder design/:
+    one HTML page per screen, each with its CSS inline and realistic sample data; design/index.html linking every screen;
+    and the states the stories need (empty, loading, error). Use write_file for every file. No JavaScript frameworks,
+    no CDNs, fonts or images from the internet. Use the PRD's exact labels and button text.
+    The user will review the mockups by opening design/index.html in a browser.
+  expected_output: >
+    Design notes in markdown: the list of screens and their files; for each screen, its components, states and exact labels;
+    the user flow between screens; colours, typography and spacing; and how light and dark mode work.
+  agent: ui_ux_designer
+  context:
+    - prd_task
+  output_file: sandbox/design/design-notes.md
+
+tech_design_task:
+  description: >
+    Write the technical design for the approved PRD and mockups. The sandbox has docs/prd.md and design/.
+    Everything runs in one Docker container with the sandbox at /workspace. It has Node 22, npm and uv (uv installs Python);
+    apt-get can install other toolchains. Commands must be non-interactive, and nobody may start long-running servers.
+    Decide and state:
+    1. The stack, with versions confirmed through Context7. Use the stack the PRD names; otherwise choose a common one.
+    2. The layout: backend/ and frontend/ at the sandbox root, plus the main files in each.
+    3. Exact scaffold commands, with the flags that make them non-interactive, and the install, build and test commands.
+    4. The API contract: base path /api, every endpoint with method, path, request body, response body and status codes.
+    5. How one backend server on port 8000 serves both the API and the built frontend (for example frontend/dist), and
+       start.sh at the sandbox root: it installs and builds whatever is missing, then runs the server in the foreground,
+       listening on 0.0.0.0:8000 (not localhost, or it cannot be reached from outside the container).
+    6. Data storage, and anything else the engineers must agree on.
+    7. What the backend engineer, the frontend engineer and the test engineer each build.
+  expected_output: >
+    The technical design in markdown, starting with a level-1 heading, precise enough that the engineers need no other guidance.
+  agent: tech_lead
+  context:
+    - prd_task
+    - mockup_task
+  output_file: sandbox/docs/design.md
+
+backend_task:
+  description: >
+    Build the backend in backend/ as the technical design says. Use run_command to scaffold and install, and write_file or
+    edit_file for code. Implement every endpoint in the API contract with exactly its shapes and status codes.
+    Make the server serve the built frontend as the design describes, even though frontend/ may not exist yet.
+    Write start.sh at the sandbox root exactly as the design describes.
+    Verify your work without leaving a server running: for example call the endpoints with the framework's test client,
+    or start the server in the background, call it with curl and stop it, all in one command.
+  expected_output: >
+    A short report: the files you created, the command that starts the app, and the checks you ran with their results.
+  agent: backend_engineer
+  context:
+    - prd_task
+    - tech_design_task
+
+frontend_task:
+  description: >
+    Build the frontend in frontend/ as the technical design says, matching the approved mockups in design/ (read them with
+    read_file). Call the backend exactly as the API contract says, using relative URLs under /api.
+    Use the PRD's exact labels and button text, and make it accessible: every input and button has a visible label.
+    Run the production build and fix every error until it succeeds. Never start a dev server.
+  expected_output: >
+    A short report: the files you created, the build command, and its result.
+  agent: frontend_engineer
+  context:
+    - prd_task
+    - mockup_task
+    - tech_design_task
+
+test_task:
+  description: >
+    Test the app against every acceptance criterion in the PRD (docs/prd.md).
+    Write automated backend tests in backend/ using the test setup from the technical design, run them, and fix bugs in the
+    code until they pass. Then check the whole app in one command: start it in the background with start.sh from the
+    sandbox root, wait until it answers on port 8000, call the API and fetch the page with curl, and stop it.
+    Fix start.sh if it does not work.
+    If a criterion cannot be checked automatically, say so instead of guessing.
+  expected_output: >
+    A test report in markdown, starting with a level-1 heading: a table with one row per acceptance criterion
+    (ID, criterion, how it was checked, passed or failed), the commands you ran with their results, and any bugs you fixed.
+  agent: test_engineer
+  context:
+    - prd_task
+    - tech_design_task
+    - backend_task
+    - frontend_task
+  output_file: sandbox/docs/test-report.md

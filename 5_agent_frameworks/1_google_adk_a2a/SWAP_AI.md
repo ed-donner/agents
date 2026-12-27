@@ -24,13 +24,13 @@ root_agent = LlmAgent(
 
 The `openai/` prefix tells LiteLLM to use the OpenAI chat protocol. With `OPENAI_API_KEY` in your `.env`, `openai/gpt-5.4-mini` works with no further configuration.
 
-For a custom endpoint such as OpenRouter, pass `api_base` and `api_key`:
+For OpenRouter, put `openrouter/` in front of its name for the model, and pass `api_base` and `api_key`:
 
 ```python
 import os
 
 model = LiteLlm(
-    model="openai/gpt-5.4-mini",
+    model="openrouter/openai/gpt-5.4-mini",
     api_base="https://openrouter.ai/api/v1",
     api_key=os.environ["OPENROUTER_API_KEY"],
 )

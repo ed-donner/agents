@@ -1,22 +1,22 @@
 # Pointing this day at a different model
 
-This day has two workers, `maf_worker.py` and `agno_worker.py`. Both default to OpenAI's `gpt-5.4-mini`, read from the `WORKER_MODEL` environment variable, so the quickest swap to another OpenAI model is to set it for a run, for example `WORKER_MODEL=gpt-5.4 uv run maf_worker.py`. To use a different provider or any OpenAI-compatible endpoint (OpenRouter, a local server, and so on), each framework reaches its model in one place; change it in whichever worker you are running.
+This day has two workers, `maf_worker.py` and `agno_worker.py`. Both default to OpenAI's `gpt-5.4-mini`, read from the `WORKER_MODEL` environment variable, so the quickest swap to another OpenAI model is to set it for a run, for example `WORKER_MODEL=gpt-5.4 uv run maf_worker.py`. In PowerShell on Windows, run `$env:WORKER_MODEL="gpt-5.4"` first and then `uv run maf_worker.py`. The setting lasts until you close the terminal. To use a different provider or any OpenAI-compatible endpoint (OpenRouter, a local server, and so on), each framework reaches its model in one place; change it in whichever worker you are running.
 
 ## Microsoft Agent Framework
 
-MAF reaches the model through a chat client, and this day uses `OpenAIChatClient`. Its constructor takes `model`, `base_url` and `api_key` directly, so pointing it at a different endpoint is a one-liner:
+MAF reaches the model through a chat client, and this day uses `OpenAIChatClient`. It calls OpenAI's Responses API and relies on OpenAI to remember the conversation. OpenRouter and Ollama don't do that, and the agent fails after its first tool call. For a different endpoint, use `OpenAIChatCompletionClient`:
 
 ```python
-from agent_framework.openai import OpenAIChatClient
+from agent_framework.openai import OpenAIChatCompletionClient
 
-client = OpenAIChatClient(
-    model="gpt-5.4-mini",
+client = OpenAIChatCompletionClient(
+    model="openai/gpt-5.4-mini",  # for Ollama, a model you have pulled
     base_url="https://openrouter.ai/api/v1",      # or http://localhost:11434/v1 for Ollama
     api_key=os.environ["OPENROUTER_API_KEY"],     # any non-empty string for a local server
 )
 ```
 
-With no `base_url`, the client reads `OPENAI_API_KEY` from your `.env` and calls OpenAI directly. Nothing else in `maf_worker.py` changes.
+With no `base_url`, either client reads `OPENAI_API_KEY` from your `.env` and calls OpenAI directly. Nothing else in `maf_worker.py` changes.
 
 ## Agno
 
@@ -26,7 +26,7 @@ Agno calls OpenAI through `OpenAIChat`; for any other OpenAI-compatible endpoint
 from agno.models.openai.like import OpenAILike
 
 model = OpenAILike(
-    id="gpt-5.4-mini",
+    id="openai/gpt-5.4-mini",  # for Ollama, a model you have pulled
     base_url="https://openrouter.ai/api/v1",      # or http://localhost:11434/v1 for Ollama
     api_key=os.environ["OPENROUTER_API_KEY"],     # any non-empty string for a local server
 )

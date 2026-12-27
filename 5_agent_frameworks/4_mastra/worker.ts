@@ -17,6 +17,8 @@
  *
  *   npm run worker                                             # standalone demo
  *   BOARD_PATH=<path> npx tsx worker.ts <taskId> <boardPath>   # Day 5: one shared task
+ *
+ * In PowerShell, run $env:BOARD_PATH="<path>" first, then npx tsx worker.ts <taskId> <boardPath>
  */
 
 import "./env.ts";

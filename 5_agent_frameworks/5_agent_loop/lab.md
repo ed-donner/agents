@@ -62,10 +62,12 @@ Watch the board: five games light up in five colours and fill in as the agents w
 
 A few flags:
 
-- `uv run agent_loop.py --language French` builds the whole arcade in another language. Any language works; it goes straight into the prompts.
+- `uv run agent_loop.py --language French` builds the whole arcade in another language. Any language works; it goes straight into the prompts. Each run clears the last arcade from `site/`. Copy the folder first if you want to keep it.
 - `uv run agent_loop.py --skip agno mastra` leaves workers out, handy if you did not build every day.
 - `uv run agent_loop.py --dry-run` prints the team it would assemble and stops, without running the agent or spending anything.
 - `uv run agent_loop.py --no-open` builds the arcade but does not open it in your browser at the end.
+
+If a game shows as INCOMPLETE, open that builder's log, such as `site/strands.log`. It has the output and any error from the builder.
 
 ## Choosing the models
 

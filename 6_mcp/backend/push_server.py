@@ -23,7 +23,9 @@ def push(args: PushModelArgs):
     """Send a push notification with this brief message"""
     print(f"Push: {args.message}")
     payload = {"user": pushover_user, "token": pushover_token, "message": args.message}
-    requests.post(pushover_url, data=payload)
+    response = requests.post(pushover_url, data=payload)
+    if not response.ok:
+        return f"Push notification failed: {response.status_code} {response.text}"
     return "Push notification sent"
 
 

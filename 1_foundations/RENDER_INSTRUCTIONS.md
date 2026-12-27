@@ -2,7 +2,7 @@
 
 _If you're looking at this in Cursor, please right click on the file in the File Explorer and select "Open Preview" to see the formatted version_
 
-HuggingFace Spaces now requires a paid PRO subscription to host Gradio apps, so here is an alternative: [Render](https://render.com). Render has a free tier, doesn't ask for a credit card, and can run the twin exactly as it is, with no code changes.
+HuggingFace Spaces now requires a paid PRO subscription to host Gradio apps, so here is an alternative: [Render](https://render.com). Render has a free tier, and can run the twin exactly as it is, with no code changes.
 
 One thing to know up front: on the free tier, your app goes to sleep after 15 minutes without visitors. The next visitor wakes it up, which takes 30 to 60 seconds. After that it responds normally.
 
@@ -30,7 +30,8 @@ Never put your `.env` file or any API keys in the repo. Your keys will go into R
 ## Step 2: Create a Render account
 
 1. Go to [render.com](https://render.com) and click **Sign In**, then sign up with your GitHub account. This makes the next step easier.
-2. Verify your email if asked. You do not need to enter a credit card.
+2. Verify your email if asked.
+3. Many students aren't asked for a credit card, but some have been. The Free instance doesn't charge the card. If you add one, Render can bill you for going over the free plan's monthly bandwidth or build minutes. Render's spend limit covers the build minutes only.
 
 ## Step 3: Create the web service
 
@@ -64,6 +65,8 @@ The last two need a word of explanation. Render expects your app to listen for w
 2. Watch the logs. The first build takes a few minutes while it installs the requirements.
 3. When you see the Gradio startup message in the logs, your app is live. The URL is at the top of the page and looks like `https://twin-xxxx.onrender.com`.
 4. Open it and say hello to your twin. Check that a Pushover notification arrives when you share your email address with it.
+
+Anyone with the address can chat with your twin, using your OpenAI key. Keep an eye on your usage at https://platform.openai.com/usage
 
 ## Updating your twin
 

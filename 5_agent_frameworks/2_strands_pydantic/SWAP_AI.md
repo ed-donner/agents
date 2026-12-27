@@ -1,6 +1,6 @@
 # Pointing this day at a different model
 
-This day has two workers, `strands_worker.py` and `pydantic_worker.py`. Both default to OpenAI's `gpt-5.4-mini`, read from the `WORKER_MODEL` environment variable, so the quickest swap to another OpenAI model is to set it for a run, for example `WORKER_MODEL=gpt-5.4 uv run strands_worker.py`. To use a different provider or any OpenAI-compatible endpoint (OpenRouter, a local server, and so on), each framework reaches its model in one place; change it in whichever worker you are running.
+This day has two workers, `strands_worker.py` and `pydantic_worker.py`. Both default to OpenAI's `gpt-5.4-mini`, read from the `WORKER_MODEL` environment variable, so the quickest swap to another OpenAI model is to set it for a run, for example `WORKER_MODEL=gpt-5.4 uv run strands_worker.py`. In PowerShell on Windows, run `$env:WORKER_MODEL="gpt-5.4"` first and then `uv run strands_worker.py`. The setting lasts until you close the terminal. To use a different provider or any OpenAI-compatible endpoint (OpenRouter, a local server, and so on), each framework reaches its model in one place; change it in whichever worker you are running.
 
 ## Strands
 
@@ -14,7 +14,7 @@ model = OpenAIModel(
         "api_key": os.environ["OPENROUTER_API_KEY"],  # any non-empty string for a local server
         "base_url": "https://openrouter.ai/api/v1",   # or http://localhost:11434/v1 for Ollama
     },
-    model_id="gpt-5.4-mini",
+    model_id="openai/gpt-5.4-mini",  # for Ollama, a model you have pulled
 )
 ```
 
@@ -29,7 +29,7 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
 model = OpenAIChatModel(
-    "gpt-5.4-mini",
+    "openai/gpt-5.4-mini",  # for Ollama, a model you have pulled
     provider=OpenAIProvider(
         base_url="https://openrouter.ai/api/v1",      # or http://localhost:11434/v1 for Ollama
         api_key=os.environ["OPENROUTER_API_KEY"],

@@ -6,6 +6,11 @@ import subprocess
 SANDBOX_DIR = Path(__file__).parents[3] / "sandbox"
 SANDBOX_DIR.mkdir(parents=True, exist_ok=True)
 
+def is_in_sandbox(filename: str) -> bool:
+    """Whether this filename is inside the sandbox directory. For example, "../main.py" isn't."""
+    return (SANDBOX_DIR / filename).resolve().is_relative_to(SANDBOX_DIR.resolve())
+
+
 @tool("List Sandbox Files")
 def list_sandbox_files() -> str:
     """
@@ -29,6 +34,8 @@ def read_sandbox_file(filename: str) -> str:
     Returns:
         The file's contents, or a message if the file does not exist.
     """
+    if not is_in_sandbox(filename):
+        return f"Not allowed: {filename} is outside the sandbox."
     path = SANDBOX_DIR / filename
     if not path.is_file():
         return f"No such file in the sandbox: {filename}"
@@ -47,6 +54,8 @@ def write_sandbox_file(filename: str, content: str) -> str:
     Returns:
         A confirmation message.
     """
+    if not is_in_sandbox(filename):
+        return f"Not allowed: {filename} is outside the sandbox."
     path = SANDBOX_DIR / filename
     path.write_text(content)
     return f"Wrote {len(content)} characters to {filename}."
@@ -57,26 +66,40 @@ def run_sandbox_python(filename: str) -> str:
     """
     Execute a Python file from the sandbox directory inside an ephemeral
     Docker container, with the sandbox mounted as the working directory,
-    and return whatever the script printed to stdout.
+    and return the exit code, stdout and stderr, clearly labeled. If the
+    script fails, stderr has the error to fix.
 
     Args:
         filename: The name of the Python file to run (e.g. "solution.py").
     Returns:
-        The text printed to stdout by the executed script.
+        A labeled block containing the exit code, stdout, and stderr.
     """
-    result = subprocess.run(
-        [
-            "docker", "run", "--rm",
-            "-v", f"{SANDBOX_DIR}:/workspace",
-            "-w", "/workspace",
-            "python:3.13-slim",
-            "python", filename,
-        ],
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-    return result.stdout
+    try:
+        result = subprocess.run(
+            [
+                "docker", "run", "--rm",
+                "-v", f"{SANDBOX_DIR}:/workspace",
+                "-w", "/workspace",
+                "python:3.13-slim",
+                "python", filename,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
+        return (
+            f"Exit code: {result.returncode}\n\n"
+            f"--- stdout ---\n{result.stdout or '(empty)'}\n\n"
+            f"--- stderr ---\n{result.stderr or '(empty)'}"
+        )
+    except subprocess.TimeoutExpired as e:
+        stdout = e.stdout.decode() if isinstance(e.stdout, bytes) else (e.stdout or "")
+        stderr = e.stderr.decode() if isinstance(e.stderr, bytes) else (e.stderr or "")
+        return (
+            "The script timed out after 300 seconds.\n\n"
+            f"--- stdout so far ---\n{stdout or '(empty)'}\n\n"
+            f"--- stderr so far ---\n{stderr or '(empty)'}"
+        )
 
 sandbox_tools = [list_sandbox_files, read_sandbox_file, write_sandbox_file, run_sandbox_python]
 

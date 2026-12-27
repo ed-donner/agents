@@ -1,0 +1,250 @@
+DOCUMENT TITLE: Premier League Top Scorers — 2025/26 and 2026/27
+DOCUMENT TYPE: Sports statistics reference for RAG retrieval
+COMPETITION: English Premier League
+COVERAGE:
+- 2025/26: Final season statistics
+- 2026/27: In-progress season snapshot
+DATA NOTE: Statistics in this document are transcribed from the figures supplied by the user. They have not been independently verified or refreshed.
+
+PURPOSE
+Use this document as a retrieval-augmented generation (RAG) knowledge source for questions about Premier League top scorers in the 2025/26 and 2026/27 seasons.
+
+IMPORTANT SEASON DISTINCTION
+- The 2025/26 section contains FINAL statistics for a completed season.
+- The 2026/27 section contains a SO-FAR snapshot from an ongoing season.
+- Do not combine statistics across seasons.
+- When answering, identify which season the figures belong to.
+- For questions asking for the latest/current leaderboard, retrieve an up-to-date source instead of assuming this snapshot is still current.
+
+============================================================
+SEASON: 2025/26
+STATUS: FINAL
+============================================================
+
+LEADERBOARD
+1. Erling Haaland — Manchester City — 27 goals — 8 assists — 35 appearances — 2,961 minutes
+2. Igor Thiago — Brentford — 22 goals — 1 assist — 38 appearances — 3,289 minutes
+3. Antoine Semenyo — Manchester City — 17 goals — 4 assists — 37 appearances — 3,205 minutes
+4. Ollie Watkins — Aston Villa — 16 goals — 3 assists — 37 appearances — 2,859 minutes
+5. João Pedro — Chelsea — 15 goals — 5 assists — 35 appearances — 2,677 minutes
+6. Morgan Gibbs-White — Nottingham Forest — 15 goals — 4 assists — 37 appearances — 3,112 minutes
+7. Dominic Calvert-Lewin — Leeds United — 14 goals — 1 assist — 35 appearances — 2,733 minutes
+8. Viktor Gyökeres — Arsenal — 14 goals — 1 assist — 36 appearances — 2,238 minutes
+9. Danny Welbeck — Brighton — 13 goals — 1 assist — 37 appearances — 2,279 minutes
+10. Eli Kroupi — Bournemouth — 13 goals — 0 assists — 33 appearances — 1,693 minutes
+
+PLAYER RECORDS
+
+PLAYER: Erling Haaland
+CLUB: Manchester City
+GOALS: 27
+ASSISTS: 8
+APPEARANCES: 35
+MINUTES: 2961
+SEASON: 2025/26
+SEASON_STATUS: Final
+COMPETITION: Premier League
+
+PLAYER: Igor Thiago
+CLUB: Brentford
+GOALS: 22
+ASSISTS: 1
+APPEARANCES: 38
+MINUTES: 3289
+SEASON: 2025/26
+SEASON_STATUS: Final
+COMPETITION: Premier League
+
+PLAYER: Antoine Semenyo
+CLUB: Manchester City
+GOALS: 17
+ASSISTS: 4
+APPEARANCES: 37
+MINUTES: 3205
+SEASON: 2025/26
+SEASON_STATUS: Final
+COMPETITION: Premier League
+
+PLAYER: Ollie Watkins
+CLUB: Aston Villa
+GOALS: 16
+ASSISTS: 3
+APPEARANCES: 37
+MINUTES: 2859
+SEASON: 2025/26
+SEASON_STATUS: Final
+COMPETITION: Premier League
+
+PLAYER: João Pedro
+CLUB: Chelsea
+GOALS: 15
+ASSISTS: 5
+APPEARANCES: 35
+MINUTES: 2677
+SEASON: 2025/26
+SEASON_STATUS: Final
+COMPETITION: Premier League
+
+PLAYER: Morgan Gibbs-White
+CLUB: Nottingham Forest
+GOALS: 15
+ASSISTS: 4
+APPEARANCES: 37
+MINUTES: 3112
+SEASON: 2025/26
+SEASON_STATUS: Final
+COMPETITION: Premier League
+
+PLAYER: Dominic Calvert-Lewin
+CLUB: Leeds United
+GOALS: 14
+ASSISTS: 1
+APPEARANCES: 35
+MINUTES: 2733
+SEASON: 2025/26
+SEASON_STATUS: Final
+COMPETITION: Premier League
+
+PLAYER: Viktor Gyökeres
+CLUB: Arsenal
+GOALS: 14
+ASSISTS: 1
+APPEARANCES: 36
+MINUTES: 2238
+SEASON: 2025/26
+SEASON_STATUS: Final
+COMPETITION: Premier League
+
+PLAYER: Danny Welbeck
+CLUB: Brighton
+GOALS: 13
+ASSISTS: 1
+APPEARANCES: 37
+MINUTES: 2279
+SEASON: 2025/26
+SEASON_STATUS: Final
+COMPETITION: Premier League
+
+PLAYER: Eli Kroupi
+CLUB: Bournemouth
+GOALS: 13
+ASSISTS: 0
+APPEARANCES: 33
+MINUTES: 1693
+SEASON: 2025/26
+SEASON_STATUS: Final
+COMPETITION: Premier League
+
+SOURCE REFERENCES
+1. TNT Sports — 2025/26 Premier League top scorers:
+https://www.tntsports.co.uk/football/premier-league/2025-2026/topscorer.shtml
+
+============================================================
+SEASON: 2026/27
+STATUS: IN PROGRESS — SNAPSHOT ONLY
+============================================================
+
+LEADERBOARD
+1. Erling Haaland — Manchester City — 13 goals
+2. Nicolas Jackson — Aston Villa — 9 goals
+3. Dominic Calvert-Lewin — Leeds United — 8 goals
+4. Thierno Barry — Everton — 7 goals
+5. Alexander Isak — Liverpool — 7 goals
+6. Harvey Barnes — Newcastle United — 6 goals
+7. Oliver McBurnie — Hull City — 6 goals
+8. Morgan Rogers — Chelsea — 6 goals
+9. Marcus Tavernier — Bournemouth — 6 goals
+10. Alysson — Aston Villa — 6 goals
+
+PLAYER RECORDS
+
+PLAYER: Erling Haaland
+CLUB: Manchester City
+GOALS: 13
+SEASON: 2026/27
+SEASON_STATUS: In progress; supplied snapshot
+COMPETITION: Premier League
+
+PLAYER: Nicolas Jackson
+CLUB: Aston Villa
+GOALS: 9
+SEASON: 2026/27
+SEASON_STATUS: In progress; supplied snapshot
+COMPETITION: Premier League
+
+PLAYER: Dominic Calvert-Lewin
+CLUB: Leeds United
+GOALS: 8
+SEASON: 2026/27
+SEASON_STATUS: In progress; supplied snapshot
+COMPETITION: Premier League
+
+PLAYER: Thierno Barry
+CLUB: Everton
+GOALS: 7
+SEASON: 2026/27
+SEASON_STATUS: In progress; supplied snapshot
+COMPETITION: Premier League
+
+PLAYER: Alexander Isak
+CLUB: Liverpool
+GOALS: 7
+SEASON: 2026/27
+SEASON_STATUS: In progress; supplied snapshot
+COMPETITION: Premier League
+
+PLAYER: Harvey Barnes
+CLUB: Newcastle United
+GOALS: 6
+SEASON: 2026/27
+SEASON_STATUS: In progress; supplied snapshot
+COMPETITION: Premier League
+
+PLAYER: Oliver McBurnie
+CLUB: Hull City
+GOALS: 6
+SEASON: 2026/27
+SEASON_STATUS: In progress; supplied snapshot
+COMPETITION: Premier League
+
+PLAYER: Morgan Rogers
+CLUB: Chelsea
+GOALS: 6
+SEASON: 2026/27
+SEASON_STATUS: In progress; supplied snapshot
+COMPETITION: Premier League
+
+PLAYER: Marcus Tavernier
+CLUB: Bournemouth
+GOALS: 6
+SEASON: 2026/27
+SEASON_STATUS: In progress; supplied snapshot
+COMPETITION: Premier League
+
+PLAYER: Alysson
+CLUB: Aston Villa
+GOALS: 6
+SEASON: 2026/27
+SEASON_STATUS: In progress; supplied snapshot
+COMPETITION: Premier League
+
+SOURCE REFERENCES
+1. Premier League statistics:
+https://www.premierleague.com/en/stats
+2. WorldFootball.net — Premier League goals statistics:
+https://www.worldfootball.net/competition/co91/england-premier-league/statistics-goals/
+
+============================================================
+RETRIEVAL GUIDANCE FOR THE AGENT
+============================================================
+
+- Retrieve by both competition and season. The season is a required filter.
+- Treat 2025/26 figures as final-season statistics.
+- Treat 2026/27 figures as a historical snapshot of an ongoing season, not as live data.
+- Do not merge, add, or compare goal totals across seasons unless the user explicitly asks for a cross-season comparison.
+- If asked who finished as the 2025/26 top scorer, answer Erling Haaland of Manchester City with 27 goals.
+- If asked who was leading the supplied 2026/27 snapshot, answer Erling Haaland of Manchester City with 13 goals.
+- For tied goal totals, report all relevant players as tied; do not infer a tie-breaker unless one is provided.
+- The 2025/26 records include goals, assists, appearances, and minutes.
+- The supplied 2026/27 records include goals only. Do not invent missing assists, appearances, or minutes.
+- If asked for current 2026/27 totals or the latest leaderboard, consult a fresh source.
