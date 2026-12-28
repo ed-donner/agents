@@ -109,7 +109,7 @@ class Sidekick:
                 PIIMiddleware("credit_card", apply_to_tool_results=True),
                 ModelCallLimitMiddleware(run_limit=30),
                 HumanInTheLoopMiddleware(
-                    interrupt_on={"send_push_notification": True, "request_human_help": True}
+                    interrupt_on={"add_stamp_to_collection": True, "request_human_help": True}
                 ),
             ],
             checkpointer=self.memory,

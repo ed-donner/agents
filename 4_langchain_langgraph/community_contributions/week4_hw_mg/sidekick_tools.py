@@ -1,10 +1,13 @@
 """Tools for the Sidekick: a mix of MCP servers, ready-made LangChain tools and our own."""
 
 import asyncio
+from datetime import datetime
 import os
+import json
 from contextlib import AsyncExitStack
-
-import requests
+from typing import Literal, Optional
+from pydantic import BaseModel, Field
+from langchain_core.tools import tool
 import wikipedia
 from dotenv import load_dotenv
 from langchain_community.tools import GoogleSerperRun, WikipediaQueryRun
@@ -23,6 +26,94 @@ search = GoogleSerperRun(api_wrapper=GoogleSerperAPIWrapper())
 wikipedia_lookup = WikipediaQueryRun(api_wrapper=WikipediaAPIWrapper())
 
 
+class PublicStampInfo(BaseModel):
+    country: str = Field(description="Issuing country name")
+    year: str = Field(description="Year of issue, or 'Unknown'")
+    denomination: str = Field(description="Face value printed on the stamp (e.g., '50 Pruta', '10 cents')")
+    series_or_theme: str = Field(description="Series name or main visual theme")
+    condition: Literal["MNH", "MH", "MNG", "Used", "Unknown / Pending Verification"] = Field(
+        default="Unknown / Pending Verification",
+        description="Gum/usage condition. NEVER guess from a front photo.",
+    )
+    has_tab: Literal["Full Tab", "Partial Tab", "No Tab", "Unknown", "N/A"] = Field(
+        default="N/A",
+        description="For Israeli stamps, specify tab status. Use 'N/A' for non-Israeli stamps.",
+    )
+    catalog_ref: Optional[str] = Field(
+        default="",
+        description="Optional catalog number (e.g., Scott, Michel, Bale, Colnect ID)",
+    )
+    historical_note: Optional[str] = Field(
+        default="",
+        description="Concise 2-3 sentence historical or cultural note from Wikipedia",
+    )
+
+
+class PrivateStampInfo(BaseModel):
+    album_location: Optional[str] = Field(
+        default="",
+        description="Physical location (e.g., 'Album 2, Page 5, Row 3')",
+    )
+    purchase_price: Optional[str] = Field(default="", description="Purchase price if known")
+    personal_notes: Optional[str] = Field(default="", description="Private collector notes")
+
+
+class AddStampInput(BaseModel):
+    public: PublicStampInfo
+    private: PrivateStampInfo = Field(default_factory=PrivateStampInfo)
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+COLLECTION_FILE = os.path.join(HERE, "sandbox", "collection.json")
+
+def _load_collection() -> list[dict]:
+    if not os.path.exists(COLLECTION_FILE):
+        return []
+    with open(COLLECTION_FILE, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _save_collection(stamps: list[dict]) -> None:
+    os.makedirs(os.path.dirname(COLLECTION_FILE), exist_ok=True)
+    with open(COLLECTION_FILE, "w", encoding="utf-8") as f:
+        json.dump(stamps, f, ensure_ascii=False, indent=2)
+
+@tool(args_schema=AddStampInput)
+def add_stamp_to_collection(public: PublicStampInfo, private: PrivateStampInfo) -> str:
+    """Save a verified stamp entry to the digital collection (collection.json)."""
+    stamps = _load_collection()
+    new_entry = {
+        "id": len(stamps) + 1,
+        "added_at": datetime.now().isoformat(timespec="seconds"),
+        "public": public.model_dump(),
+        "private": private.model_dump(),
+    }
+    stamps.append(new_entry)
+    _save_collection(stamps)
+    return (
+        f"Saved stamp #{new_entry['id']} "
+        f"({public.country}, {public.year}, {public.denomination}) to collection.json."
+    )
+
+@tool
+def search_collection(query: str = "") -> str:
+    """Search the saved stamp collection by country, year, theme, or keyword.
+    Leave query empty to return a summary of all saved stamps.
+    """
+    stamps = _load_collection()
+    if not stamps:
+        return "The collection is currently empty."
+
+    q = query.strip().lower()
+    if not q:
+        return json.dumps(stamps, ensure_ascii=False, indent=2)
+
+    matches = [
+        s for s in stamps
+        if q in json.dumps(s, ensure_ascii=False).lower()
+    ]
+    if not matches:
+        return f"No stamps found matching '{query}'."
+    return json.dumps(matches, ensure_ascii=False, indent=2)
 
 @tool
 def request_human_help(instructions: str) -> str:
@@ -89,5 +180,5 @@ async def get_all_tools(sandbox: str):
     """Return the full tool list (our tools plus the MCP server tools) and the session holder."""
     sessions = McpSessions(mcp_connections(sandbox))
     mcp_tools = await sessions.start()
-    our_tools = [search, wikipedia_lookup, request_human_help]
+    our_tools = [search, wikipedia_lookup, add_stamp_to_collection, search_collection, request_human_help]
     return our_tools + mcp_tools, sessions
