@@ -1,0 +1,12 @@
+[project]
+name = "gamezone-sales-bot"
+version = "0.1.0"
+description = "Telegram sales bot with an AI agent that finds live PC game prices and alerts the manager on Pushover."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "openai-agents",
+    "python-telegram-bot",
+    "python-dotenv",
+    "requests",
+]
