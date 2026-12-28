@@ -23,16 +23,6 @@ search = GoogleSerperRun(api_wrapper=GoogleSerperAPIWrapper())
 wikipedia_lookup = WikipediaQueryRun(api_wrapper=WikipediaAPIWrapper())
 
 
-@tool
-def send_push_notification(text: str) -> str:
-    """Send a short push notification to the user's phone."""
-    response = requests.post(
-        "https://api.pushover.net/1/messages.json",
-        data={"token": os.getenv("PUSHOVER_TOKEN"), "user": os.getenv("PUSHOVER_USER"), "message": text},
-    )
-    response.raise_for_status()
-    return "Notification sent"
-
 
 @tool
 def request_human_help(instructions: str) -> str:
@@ -99,5 +89,5 @@ async def get_all_tools(sandbox: str):
     """Return the full tool list (our tools plus the MCP server tools) and the session holder."""
     sessions = McpSessions(mcp_connections(sandbox))
     mcp_tools = await sessions.start()
-    our_tools = [search, send_push_notification, wikipedia_lookup, request_human_help]
+    our_tools = [search, wikipedia_lookup, request_human_help]
     return our_tools + mcp_tools, sessions
