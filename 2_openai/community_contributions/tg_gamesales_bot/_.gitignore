@@ -1,0 +1,10 @@
+# Secrets: NEVER upload these
+.env
+
+# Customer data (names, Telegram IDs): NEVER upload this
+data/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
