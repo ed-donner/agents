@@ -1,0 +1,24 @@
+# Deep Research - LM Studio + Claude Agent SDK
+# Entorno independiente de la tarea. Recomendado: Python 3.12 x64.
+# Instalar en un .venv nuevo: python -m pip install -r requirements.txt
+#
+# Interfaz: versiones tomadas del uv.lock del curso.
+numpy==2.2.6
+gradio==5.31.0
+
+# SDKs de agentes y validacion estructurada.
+lmstudio>=1.5,<2
+claude-agent-sdk>=0.2,<1
+pydantic>=2,<3
+
+# Herramientas y configuracion.
+ddgs
+resend
+python-dotenv>=1,<2
+
+# FastAPI, Starlette, MCP y OpenTelemetry: dependencias transitivas.
+# No fijar sus versiones antiguas aqui: pip debe resolverlas en conjunto.
+#
+# Solo si vas a ejecutar tambien la version OpenAI original del curso:
+# openai-agents
+# sendgrid
