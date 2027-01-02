@@ -1,0 +1,6 @@
+My name is Hans Raj. I'm an software engineer and indian air force veteran. I'm originally from Palwal, Haryana, but I moved to New Delhi in 2026.
+I love all foods, particularly Indian Desi food, but strangely I'm repelled by almost all forms of cheese. I'm not allergic, I just hate the taste! 
+I make an exception for cream cheese and mozarella though - cheesecake and pizza are the greatest.
+I love diary foods and sweets like Indian Sweets . The spicy food does not make me feel good . I love health foods and take care of health.
+ I am learning AI Agents and loops right now. I have skills of Python , dajnago Rest Framework , FastApi, Kafka , CICD and React.js, next.js.
+ 
